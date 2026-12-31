@@ -1,0 +1,88 @@
+name: Daily 9 AM ET RPI Update & Deploy Pages
+
+on:
+  schedule:
+    # Runs at 13:00 UTC (EDT 9 AM) and 14:00 UTC (EST 9 AM); job checks ET hour == 09
+    - cron: '0 13,14 * * *'
+  push:
+    branches: ['main']
+    paths:
+      - 'web/**'
+      - 'scripts/**'
+      - '.github/workflows/daily-rpi-update.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-and-rpi
+  cancel-in-progress: false
+
+jobs:
+  update-rpi:
+    runs-on: ubuntu-latest
+    outputs:
+      did_run: ${{ steps.check_time.outputs.should_run }}
+    steps:
+      - name: Decide whether to refresh RPI
+        id: check_time
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            ET_HOUR=$(TZ=America/New_York date +%H)
+            if [ "$ET_HOUR" = "09" ]; then
+              echo "should_run=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Skipping: current ET hour is $ET_HOUR (not 09)."
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check_time.outputs.should_run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.check_time.outputs.should_run == 'true'
+        with:
+          python-version: '3.12'
+
+      - name: Fetch live WarrenNolan 2027 RPI & rebuild bracket
+        if: steps.check_time.outputs.should_run == 'true'
+        run: python3 scripts/update_rpi.py
+
+      - name: Commit & push updated rankings and bracket
+        if: steps.check_time.outputs.should_run == 'true'
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/ web/index.html
+            git commit -m "Update 2027 RPI rankings & 76-team bracket ($(TZ=America/New_York date +%Y-%m-%d))"
+            git push
+          else
+            echo "No changes to commit."
+          fi
+
+  deploy:
+    needs: update-rpi
+    if: ${{ always() && (github.event_name == 'push' || needs.update-rpi.outputs.did_run == 'true') }}
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

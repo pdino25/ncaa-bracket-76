@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 NCAA 76-Team Bracketology</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    .tab-btn {
+      position: relative;
+      flex: none;
+      white-space: nowrap;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn[aria-selected="true"] { color: var(--primary); }
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 2.5px solid var(--primary);
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    .slot-row {
+      display: flex;
+      align-items: stretch;
+    }
+    .slot-row + .slot-row {
+      border-top: 1px solid var(--card-border);
+    }
+    .slot-row.is-picked {
+      background: color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+    .slot-row.is-eliminated {
+      opacity: 0.48;
+    }
+    .slot-row.is-champ {
+      background: color-mix(in srgb, var(--warning) 20%, transparent);
+    }
+    .slot-btn {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border: 0;
+      background: transparent;
+      color: var(--foreground);
+      text-align: left;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .slot-btn:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+    }
+    .slot-btn:disabled { cursor: default; opacity: 0.7; }
+    .slot-info {
+      flex: none;
+      width: 22px;
+      border: 0;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slot-info:hover { color: var(--foreground); }
+
+    .region-tree {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(200px, 1fr)) minmax(165px, 0.85fr);
+      gap: 0 20px;
+      min-width: 980px;
+      align-items: stretch;
+    }
+    .round-col { display: flex; flex-direction: column; }
+    .round-games {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 10px;
+    }
+    .pair-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 8px;
+      position: relative;
+      flex: 1;
+    }
+    .game-box {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .round-col:not(.is-final) .game-box::after {
+      content: "";
+      position: absolute;
+      right: -11px;
+      top: 50%;
+      width: 10px;
+      border-top: 1.5px solid var(--border);
+      pointer-events: none;
+    }
+    .round-col:not(.is-first) .game-box::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: 50%;
+      width: 9px;
+      border-top: 1.5px solid var(--border);
+      pointer-events: none;
+    }
+    .round-col:not(.is-final) .pair-wrap::after {
+      content: "";
+      position: absolute;
+      right: -11px;
+      top: 25%;
+      bottom: 25%;
+      border-right: 1.5px solid var(--border);
+      pointer-events: none;
+    }
+
+    dialog {
+      max-width: min(540px, calc(100vw - 24px));
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--foreground);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 780px; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted-foreground);
+      cursor: pointer;
+      white-space: nowrap;
+      text-align: left;
+    }
+    thead th.num, tbody td.num { text-align: right; }
+    thead th.ctr, tbody td.ctr { text-align: center; }
+    tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+  </style>
+  <script>/*__NCAA_RPI_DATA__*/</script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <header class="bg-[var(--card)] border-b border-[var(--border)]">
+    <div class="max-w-[1520px] mx-auto px-4 py-4 space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Live D1 Men's Basketball Projection</div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight m-0 mt-0.5">2027 NCAA 76-Team Bracketology</h1>
+          <p class="text-xs text-[var(--muted-foreground)] m-0 mt-1">WarrenNolan.com D1 RPI rankings &bull; Auto-refreshed daily at 9:00 AM ET</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--card-border)]">
+            <span class="w-2 h-2 rounded-full bg-[var(--success)]"></span>
+            <span id="updated-text">Loading&hellip;</span>
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]" id="delta-chip">Delta</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex p-0.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]" role="group" aria-label="Seeding format">
+            <button type="button" class="seg-btn" id="mode-autobids" aria-pressed="true">Auto-Bids + At-Large (76)</button>
+            <button type="button" class="seg-btn" id="mode-pure" aria-pressed="false">Pure Top 76 RPI</button>
+          </div>
+          <span class="text-xs text-[var(--muted-foreground)] tabular" id="picks-meter"><strong>0</strong> / 75 picked</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-autopick" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer border-0">Auto-Pick by RPI</button>
+          <button type="button" id="btn-reset-picks" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] cursor-pointer">Reset Picks</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-[var(--card-border)]">
+      <div class="max-w-[1520px] mx-auto px-4 flex overflow-x-auto" role="tablist" aria-label="Tournament views">
+        <button type="button" class="tab-btn" role="tab" id="tab-bracket" aria-selected="true">Full Bracket (76)</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-playins" aria-selected="false">Play-In Games (12)</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-bubble" aria-selected="false">Bubble Watch</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-rankings" aria-selected="false">All RPI (365)</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-confs" aria-selected="false">Conference Bids</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-history" aria-selected="false">Updates Log</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1520px] mx-auto px-4 py-4 pb-10">
+    <!-- TAB 1: FULL BRACKET -->
+    <div role="tabpanel" id="panel-bracket" aria-labelledby="tab-bracket" class="space-y-4">
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="summary-strip"></section>
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filter region view">
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="ALL" aria-pressed="true">All Regions</button>
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="East" aria-pressed="false">East</button>
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="South" aria-pressed="false">South</button>
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="West" aria-pressed="false">West</button>
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="Midwest" aria-pressed="false">Midwest</button>
+          <button type="button" class="region-pill px-3 py-1 rounded-full text-xs font-semibold border border-[var(--border)] cursor-pointer" data-region="FF" aria-pressed="false">Final Four</button>
+        </div>
+        <span class="text-xs text-[var(--muted-foreground)]">Click a team to advance &bull; <button type="button" data-goto-tab="tab-playins" class="border-0 bg-transparent p-0 font-bold underline cursor-pointer text-[var(--primary)]">Pick Play-In Games &rarr;</button></span>
+      </div>
+
+      <div id="regions-mount" class="space-y-4"></div>
+
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden" id="final-four-section">
+        <div class="px-4 py-3 border-b border-[var(--card-border)]">
+          <h2 class="text-sm font-bold m-0">Final Four &amp; National Championship</h2>
+          <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">East vs. South &bull; West vs. Midwest</p>
+        </div>
+        <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center" id="ff-mount"></div>
+      </section>
+    </div>
+
+    <!-- TAB 2: OPENING ROUND -->
+    <div role="tabpanel" id="panel-playins" aria-labelledby="tab-playins" hidden="until-found" class="space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3">
+        <h2 class="text-sm font-bold m-0">Opening Round Matchups (24 Teams &rarr; 12 Winners)</h2>
+        <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5" id="playin-tab-desc"></p>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" id="playin-detail-mount"></div>
+    </div>
+
+    <!-- TAB 3: BUBBLE WATCH -->
+    <div role="tabpanel" id="panel-bubble" aria-labelledby="tab-bubble" hidden="until-found">
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3" id="bubble-mount"></div>
+    </div>
+
+    <!-- TAB 4: ALL RPI -->
+    <div role="tabpanel" id="panel-rankings" aria-labelledby="tab-rankings" hidden="until-found">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-sm font-bold m-0">All Division I RPI Rankings</h2>
+            <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5" id="rankings-count">365 teams</p>
+          </div>
+        </div>
+        <div class="p-3 border-b border-[var(--card-border)] flex flex-wrap gap-2">
+          <input type="search" id="rank-search" placeholder="Search team or conference&hellip;" aria-label="Search teams" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+          <select id="rank-conf" aria-label="Filter by conference" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+          <select id="rank-status" aria-label="Filter by bracket status" class="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+            <option value="all">All Statuses</option>
+            <option value="in">In 76-Team Field</option>
+            <option value="bye">Round of 64 Bye (52)</option>
+            <option value="playin">Opening Round / Play-In (24)</option>
+            <option value="autobid">Auto-Bids (32)</option>
+            <option value="atlarge">At-Large (44)</option>
+            <option value="bubbleout">First 16 Out</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table id="rpi-table">
+            <thead>
+              <tr>
+                <th class="num" data-sort="rank">Rank</th>
+                <th class="ctr" data-sort="delta">Delta</th>
+                <th data-sort="team">Team</th>
+                <th data-sort="conference">Conference</th>
+                <th class="ctr" data-sort="record">Record</th>
+                <th class="num" data-sort="rpi">RPI</th>
+                <th class="num" data-sort="sos">SOS</th>
+                <th class="ctr">Q1</th>
+                <th class="ctr">Q2</th>
+                <th class="ctr">Q3</th>
+                <th class="ctr">Q4</th>
+                <th class="ctr">Status</th>
+              </tr>
+            </thead>
+            <tbody id="rpi-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 5: CONFERENCE BIDS -->
+    <div role="tabpanel" id="panel-confs" aria-labelledby="tab-confs" hidden="until-found">
+      <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--card-border)]">
+          <h2 class="text-sm font-bold m-0">Conference Bid Breakdown (76-Team Field)</h2>
+          <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">Total tournament bids, auto-bid leaders, and average RPI.</p>
+        </div>
+        <div id="conf-mount"></div>
+      </section>
+    </div>
+
+    <!-- TAB 6: HISTORY -->
+    <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden="until-found" class="space-y-3">
+      <div id="history-mount" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <dialog id="team-dialog" closedby="any" aria-labelledby="dlg-title">
+    <div class="px-4 py-3 border-b border-[var(--card-border)] flex justify-between items-start gap-3">
+      <div>
+        <h1 id="dlg-title" class="text-lg font-extrabold m-0">Team</h1>
+        <p id="dlg-sub" class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[var(--background)] border border-[var(--border)] cursor-pointer">Close</button>
+      </form>
+    </div>
+    <div class="p-4 space-y-3" id="dlg-body"></div>
+    <div class="px-4 py-3 border-t border-[var(--card-border)] flex justify-between items-center text-xs">
+      <a id="dlg-wn-link" href="#" target="_blank" rel="noopener" class="text-[var(--primary)] font-semibold">View schedule on WarrenNolan &rarr;</a>
+      <form method="dialog">
+        <button type="submit" class="px-3 py-1.5 rounded-lg font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] border-0 cursor-pointer">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], conferences: [], history: [] };
+      const TEAMS = DATA.teams || [];
+      const TEAM_BY_NAME = new Map(TEAMS.map(t => [t.team, t]));
+      const REGIONS = ["East", "South", "West", "Midwest"];
+      const R64_SEED_PAIRS = [[1,16],[8,9],[5,12],[4,13],[6,11],[3,14],[7,10],[2,15]];
+      const STORAGE_KEY_PICKS = "ncaa76_art_picks_v1_" + (DATA.season || "2027");
+      const STORAGE_KEY_MODE = "ncaa76_art_mode_v1";
+
+      let state = {
+        mode: (() => { try { return localStorage.getItem(STORAGE_KEY_MODE) || "autobids"; } catch { return "autobids"; } })(),
+        regionFilter: "ALL",
+        picks: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PICKS) || "{}") || {}; } catch { return {}; } })(),
+        sortKey: "rank",
+        sortDir: "asc",
+        search: "",
+        confFilter: "",
+        statusFilter: "all",
+      };
+      let bracketModel = null;
+
+      const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+      const deltaBadge = v => {
+        if (!v) return `<span class="text-xs text-[var(--muted-foreground)]">&ndash;</span>`;
+        const col = v > 0 ? "var(--success)" : "var(--error)";
+        return `<span class="inline-block px-1.5 py-0.5 rounded text-xs font-bold tabular" style="color:${col}; background:color-mix(in srgb, ${col} 14%, transparent)">${v > 0 ? "+" + v : v}</span>`;
+      };
+      const tagHtml = (meta) => {
+        let out = "";
+        if (meta && meta.isAutoBid) out += ` <span class="px-1 rounded text-[11px] font-bold" style="color:var(--primary); background:color-mix(in srgb, var(--primary) 14%, transparent)">AQ</span>`;
+        if (meta && meta.isPlayIn) out += ` <span class="px-1 rounded text-[11px] font-bold" style="color:var(--warning); background:color-mix(in srgb, var(--warning) 16%, transparent)">PI</span>`;
+        return out;
+      };
+
+      function buildBracket(mode) {
+        const autoBidNames = new Set();
+        const autoBids = [];
+        const seen = new Set();
+        for (const t of TEAMS) {
+          if (t.conference && t.conference !== "Other" && !seen.has(t.conference)) {
+            seen.add(t.conference);
+            autoBids.push(t);
+            autoBidNames.add(t.team);
+          }
+        }
+        const metaByTeam = new Map();
+        const regionSlots = { East:{}, South:{}, West:{}, Midwest:{} };
+        const playIns = [];
+        let fieldTeams = [], byeTeams = [], playInTeams = [], bubbleOut = [], lastByes = [];
+
+        const assignSCurve = (items, seedLine) => {
+          const order = seedLine % 2 === 1 ? REGIONS : [...REGIONS].reverse();
+          for (let i = 0; i < 4 && i < items.length; i++) {
+            regionSlots[order[i]][seedLine] = { ...items[i], region: order[i], seed: seedLine };
+          }
+        };
+
+        if (mode === "pure") {
+          fieldTeams = TEAMS.slice(0, 76);
+          bubbleOut = TEAMS.slice(76, 92);
+          byeTeams = fieldTeams.slice(0, 52);
+          playInTeams = fieldTeams.slice(52, 76);
+          lastByes = byeTeams.slice(40, 52);
+          for (let s = 1; s <= 13; s++) {
+            assignSCurve(byeTeams.slice((s-1)*4, s*4).map(t => ({ type:"team", team:t, isAutoBid:autoBidNames.has(t.team) })), s);
+          }
+          [14,15,16].forEach((seedLine, gi) => {
+            const g = playInTeams.slice(gi*8, gi*8+8);
+            const pairs = [0,1,2,3].map(i => ({ type:"playin", id:`PI-${seedLine}-${i+1}`, high:g[i], low:g[7-i], kind:"Pure RPI", highAuto:autoBidNames.has(g[i].team), lowAuto:autoBidNames.has(g[7-i].team) }));
+            assignSCurve(pairs, seedLine);
+          });
+        } else {
+          const atLargeAll = TEAMS.filter(t => !autoBidNames.has(t.team));
+          const atLargeNeeded = Math.max(0, 76 - autoBids.length);
+          const atLarge = atLargeAll.slice(0, atLargeNeeded);
+          bubbleOut = atLargeAll.slice(atLargeNeeded, atLargeNeeded + 16);
+          const bottom12Autos = autoBids.slice(-12);
+          const top20Autos = autoBids.slice(0, -12);
+          const last12AL = atLarge.slice(-12);
+          const top32AL = atLarge.slice(0, -12);
+          byeTeams = [...top20Autos, ...top32AL].sort((a,b) => a.rank - b.rank);
+          playInTeams = [...last12AL, ...bottom12Autos].sort((a,b) => a.rank - b.rank);
+          fieldTeams = [...byeTeams, ...playInTeams].sort((a,b) => a.rank - b.rank);
+          lastByes = top32AL.slice(-12);
+
+          const mkAdj = (list, prefix, kind, isAuto) => {
+            const out = [];
+            for (let i = 0; i < list.length; i += 2) {
+              out.push({ type:"playin", id:`${prefix}-${i/2+1}`, high:list[i], low:list[i+1], kind, highAuto:isAuto, lowAuto:isAuto });
+            }
+            return out;
+          };
+          const aq15 = mkAdj(bottom12Autos.slice(0,4), "PI-AQ15", "AQ Play-In", true);
+          const aq16 = mkAdj(bottom12Autos.slice(4,12), "PI-AQ16", "AQ Play-In", true);
+          const al11 = mkAdj(last12AL.slice(0,4), "PI-AL11", "At-Large PI", false);
+          const al12 = mkAdj(last12AL.slice(4,12), "PI-AL12", "At-Large PI", false);
+
+          let bi = 0;
+          const nextBye = () => { const t = byeTeams[bi++]; return { type:"team", team:t, isAutoBid:autoBidNames.has(t.team) }; };
+          for (let s = 1; s <= 10; s++) assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], s);
+          regionSlots.East[11] = { ...nextBye(), region:"East", seed:11 };
+          regionSlots.South[11] = { ...nextBye(), region:"South", seed:11 };
+          regionSlots.West[11] = { ...al11[0], region:"West", seed:11 };
+          regionSlots.Midwest[11] = { ...al11[1], region:"Midwest", seed:11 };
+          assignSCurve(al12, 12);
+          assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], 13);
+          assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], 14);
+          regionSlots.East[15] = { ...nextBye(), region:"East", seed:15 };
+          regionSlots.South[15] = { ...nextBye(), region:"South", seed:15 };
+          regionSlots.West[15] = { ...aq15[0], region:"West", seed:15 };
+          regionSlots.Midwest[15] = { ...aq15[1], region:"Midwest", seed:15 };
+          assignSCurve(aq16, 16);
+        }
+
+        for (const r of REGIONS) {
+          for (let s = 1; s <= 16; s++) {
+            const slot = regionSlots[r][s];
+            if (!slot) continue;
+            if (slot.type === "team") {
+              metaByTeam.set(slot.team.team, { inField:true, region:r, seed:s, isPlayIn:false, isAutoBid:autoBidNames.has(slot.team.team) });
+            } else {
+              playIns.push(slot);
+              metaByTeam.set(slot.high.team, { inField:true, region:r, seed:s, isPlayIn:true, isAutoBid:autoBidNames.has(slot.high.team), opponent:slot.low });
+              metaByTeam.set(slot.low.team, { inField:true, region:r, seed:s, isPlayIn:true, isAutoBid:autoBidNames.has(slot.low.team), opponent:slot.high });
+            }
+          }
+        }
+        playIns.sort((a,b) => REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region) || a.seed - b.seed);
+        return { mode, autoBids, autoBidNames, fieldTeams, byeTeams, playInTeams, lastByes, bubbleOut, bubbleSet:new Set(bubbleOut.map(t=>t.team)), regionSlots, playIns, metaByTeam };
+      }
+
+      const pk = id => `${state.mode}:${id}`;
+      const getPick = id => state.picks[pk(id)] || null;
+      const savePicks = () => { try { localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(state.picks)); } catch {} };
+      const slotEntry = (team, seed, region) => team ? { team, seed, region, meta: bracketModel.metaByTeam.get(team.team) } : null;
+
+      function resolveParticipants(id) {
+        if (id.startsWith("PI-")) {
+          const p = bracketModel.playIns.find(x => x.id === id);
+          return p ? [slotEntry(p.high, p.seed, p.region), slotEntry(p.low, p.seed, p.region)] : [null, null];
+        }
+        const m = id.match(/^(East|South|West|Midwest)-R(\d+)-(\d+)$/);
+        if (m) {
+          const [, r, rs, is] = m;
+          const rnd = +rs, idx = +is;
+          if (rnd === 1) {
+            const [sA, sB] = R64_SEED_PAIRS[idx];
+            return [resolveSlotWinner(r, sA), resolveSlotWinner(r, sB)];
+          }
+          return [resolveWinner(`${r}-R${rnd-1}-${idx*2}`), resolveWinner(`${r}-R${rnd-1}-${idx*2+1}`)];
+        }
+        if (id === "FF-1") return [resolveWinner("East-R4-0"), resolveWinner("South-R4-0")];
+        if (id === "FF-2") return [resolveWinner("West-R4-0"), resolveWinner("Midwest-R4-0")];
+        if (id === "CHAMP") return [resolveWinner("FF-1"), resolveWinner("FF-2")];
+        return [null, null];
+      }
+      function resolveSlotWinner(r, s) {
+        const sl = bracketModel.regionSlots[r][s];
+        if (!sl) return null;
+        return sl.type === "team" ? slotEntry(sl.team, s, r) : resolveWinner(sl.id);
+      }
+      function resolveWinner(id) {
+        const nm = getPick(id);
+        if (!nm) return null;
+        const [a, b] = resolveParticipants(id);
+        return (a && a.team.team === nm) ? a : (b && b.team.team === nm) ? b : null;
+      }
+      function prunePicks() {
+        const pref = `${state.mode}:`;
+        for (let pass = 0; pass < 7; pass++) {
+          let ch = false;
+          for (const k of Object.keys(state.picks)) {
+            if (!k.startsWith(pref)) continue;
+            const [a, b] = resolveParticipants(k.slice(pref.length));
+            const v = state.picks[k];
+            if (!((a && a.team.team === v) || (b && b.team.team === v))) { delete state.picks[k]; ch = true; }
+          }
+          if (!ch) break;
+        }
+      }
+      const countPicks = () => Object.keys(state.picks).filter(k => k.startsWith(`${state.mode}:`)).length;
+
+      function setPick(id, nm) {
+        const k = pk(id);
+        if (state.picks[k] === nm) delete state.picks[k];
+        else state.picks[k] = nm;
+        prunePicks(); savePicks(); renderAll();
+      }
+      function autoPick() {
+        const p = id => { const [a,b] = resolveParticipants(id); if (a && b) state.picks[pk(id)] = a.team.rank <= b.team.rank ? a.team.team : b.team.team; };
+        bracketModel.playIns.forEach(x => p(x.id));
+        REGIONS.forEach(r => { for(let i=0;i<8;i++) p(`${r}-R1-${i}`); for(let i=0;i<4;i++) p(`${r}-R2-${i}`); for(let i=0;i<2;i++) p(`${r}-R3-${i}`); p(`${r}-R4-0`); });
+        p("FF-1"); p("FF-2"); p("CHAMP");
+        savePicks(); renderAll();
+      }
+      function resetPicks() {
+        const pref = `${state.mode}:`;
+        Object.keys(state.picks).forEach(k => { if (k.startsWith(pref)) delete state.picks[k]; });
+        savePicks(); renderAll();
+      }
+
+      function playInPh(r, s) {
+        const sl = bracketModel.regionSlots[r]?.[s];
+        if (sl && sl.type === "playin") return { text:`${sl.high.team} / ${sl.low.team}`, seed:s, gotoTab:"tab-playins" };
+        return { text:`Winner #${s}`, seed:null, gotoTab:null };
+      }
+      function slotRow(gameId, entry, ph, isChamp=false) {
+        if (!entry) {
+          if (ph && typeof ph === "object" && ph.gotoTab) {
+            return `<div class="slot-row"><button type="button" class="slot-btn" data-goto-tab="${esc(ph.gotoTab)}" title="Open Play-In Games tab to pick ${esc(ph.text)}"><span class="w-4 flex-none text-right font-bold text-[var(--muted-foreground)] tabular">${ph.seed}</span><span class="flex-1 min-w-0 truncate font-semibold" style="color:var(--warning)">${esc(ph.text)}</span><span class="flex-none px-1 rounded text-[11px] font-bold" style="color:var(--warning); background:color-mix(in srgb, var(--warning) 16%, transparent)">PI</span></button></div>`;
+          }
+          const txt = ph && typeof ph === "object" ? ph.text : ph;
+          return `<div class="slot-row"><button type="button" class="slot-btn" disabled><span class="w-4 text-right text-[var(--muted-foreground)]">&ndash;</span><span class="truncate text-[var(--muted-foreground)]">${esc(txt)}</span></button></div>`;
+        }
+        const w = resolveWinner(gameId);
+        const picked = w && w.team.team === entry.team.team;
+        const elim = w && !picked;
+        const cls = isChamp && picked ? "is-champ" : picked ? "is-picked" : elim ? "is-eliminated" : "";
+        return `<div class="slot-row ${cls}">
+          <button type="button" class="slot-btn" data-pick-game="${esc(gameId)}" data-pick-team="${esc(entry.team.team)}">
+            <span class="w-4 flex-none text-right font-bold text-[var(--muted-foreground)] tabular">${entry.seed}</span>
+            <span class="flex-1 min-w-0 truncate ${picked ? "font-bold" : ""}">${esc(entry.team.team)}${tagHtml(entry.meta)}</span>
+            <span class="flex-none text-[var(--muted-foreground)] mono">${esc(entry.team.rpiStr)}</span>
+          </button>
+          <button type="button" class="slot-info" data-info-team="${esc(entry.team.team)}" aria-label="Details for ${esc(entry.team.team)}">i</button>
+        </div>`;
+      }
+      const gameBox = (id, pa, pb, c=false) => { const [a,b] = resolveParticipants(id); return `<div class="game-box">${slotRow(id,a,pa,c)}${slotRow(id,b,pb,c)}</div>`; };
+
+      function renderSummary() {
+        const bm = bracketModel;
+        const ones = REGIONS.map(r => bm.regionSlots[r][1]?.team?.team).filter(Boolean);
+        const firstOut = bm.bubbleOut[0];
+        const champ = resolveWinner("CHAMP");
+        const lastBye = bm.lastByes[bm.lastByes.length - 1];
+        document.getElementById("summary-strip").innerHTML = `
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">No. 1 Seeds</div>
+            <div class="text-sm font-extrabold mt-1 leading-snug">${ones.map(esc).join(" &bull; ")}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">#1 Overall: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0]?.rpiStr || "")})</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Field Size</div>
+            <div class="text-lg font-extrabold mt-0.5 tabular">76 Teams</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${bm.mode==="autobids" ? `${bm.autoBids.length} AQ + ${76-bm.autoBids.length} At-Large` : "Pure Top 76 RPI"} &bull; 52 Byes + 24 Play-In</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">First Out</div>
+            <div class="text-sm font-extrabold mt-1">${firstOut ? `#${firstOut.rank} ${esc(firstOut.team)}` : "&ndash;"}</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Last bye: ${lastBye ? esc(lastBye.team) : "&ndash;"}</div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Your Champion</div>
+            <div class="text-base font-extrabold mt-0.5" style="color:${champ ? "var(--warning)" : "var(--muted-foreground)"}">${champ ? `#${champ.seed} ${esc(champ.team.team)}` : "Unpicked"}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${countPicks()} / 75 games picked</div>
+          </div>`;
+      }
+
+      function renderRegions() {
+        const filter = state.regionFilter;
+        document.querySelectorAll("[data-region]").forEach(b => {
+          const active = b.getAttribute("data-region") === filter;
+          b.setAttribute("aria-pressed", String(active));
+          b.style.background = active ? "var(--primary)" : "var(--card)";
+          b.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+          b.style.borderColor = active ? "var(--primary)" : "var(--border)";
+        });
+        document.getElementById("final-four-section").hidden = !(filter === "ALL" || filter === "FF");
+
+        const show = filter === "ALL" ? REGIONS : REGIONS.includes(filter) ? [filter] : [];
+        document.getElementById("regions-mount").innerHTML = show.map(r => {
+          const ch = resolveWinner(`${r}-R4-0`);
+          const r1 = [0,1,2,3].map(p => `<div class="pair-wrap">${gameBox(`${r}-R1-${p*2}`, playInPh(r, R64_SEED_PAIRS[p*2][0]), playInPh(r, R64_SEED_PAIRS[p*2][1]))}${gameBox(`${r}-R1-${p*2+1}`, playInPh(r, R64_SEED_PAIRS[p*2+1][0]), playInPh(r, R64_SEED_PAIRS[p*2+1][1]))}</div>`).join("");
+          const r2 = [0,1].map(p => `<div class="pair-wrap">${gameBox(`${r}-R2-${p*2}`, "R64 Winner", "R64 Winner")}${gameBox(`${r}-R2-${p*2+1}`, "R64 Winner", "R64 Winner")}</div>`).join("");
+          const r3 = `<div class="pair-wrap">${gameBox(`${r}-R3-0`, "R32 Winner", "R32 Winner")}${gameBox(`${r}-R3-1`, "R32 Winner", "R32 Winner")}</div>`;
+          return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex justify-between items-center">
+              <h2 class="text-sm font-extrabold m-0">${r} Region</h2>
+              <span class="text-xs text-[var(--muted-foreground)]">#1 Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")}</span>
+            </div>
+            <div class="overflow-x-auto p-3 pb-4">
+              <div class="region-tree">
+                <div class="round-col is-first"><div class="text-xs font-bold text-center text-[var(--muted-foreground)] pb-2 mb-2 border-b border-[var(--card-border)]">Round of 64</div><div class="round-games">${r1}</div></div>
+                <div class="round-col"><div class="text-xs font-bold text-center text-[var(--muted-foreground)] pb-2 mb-2 border-b border-[var(--card-border)]">Round of 32</div><div class="round-games">${r2}</div></div>
+                <div class="round-col"><div class="text-xs font-bold text-center text-[var(--muted-foreground)] pb-2 mb-2 border-b border-[var(--card-border)]">Sweet 16</div><div class="round-games">${r3}</div></div>
+                <div class="round-col is-final"><div class="text-xs font-bold text-center text-[var(--muted-foreground)] pb-2 mb-2 border-b border-[var(--card-border)]">Elite Eight</div><div class="round-games">${gameBox(`${r}-R4-0`, "S16 Winner", "S16 Winner")}</div></div>
+                <div class="round-col is-final justify-center"><div class="text-xs font-bold text-center text-[var(--muted-foreground)] pb-2 mb-2 border-b border-[var(--card-border)]">Region Winner</div><div class="round-games justify-center">
+                  <div class="p-3 rounded-lg border-2 text-center" style="border-color:var(--primary); background:color-mix(in srgb, var(--primary) 12%, transparent)">
+                    <div class="text-xs font-bold uppercase" style="color:var(--primary)">${r}</div>
+                    <div class="text-sm font-extrabold mt-1">${ch ? `${ch.seed} ${esc(ch.team.team)}` : "TBD"}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${ch ? `${esc(ch.team.record)} &bull; ${esc(ch.team.rpiStr)}` : "Pick Elite Eight"}</div>
+                  </div>
+                </div></div>
+              </div>
+            </div>
+          </section>`;
+        }).join("");
+
+        const champ = resolveWinner("CHAMP");
+        document.getElementById("ff-mount").innerHTML = `
+          <div><div class="text-xs font-bold text-center text-[var(--muted-foreground)] mb-2">Semifinal 1 &bull; East vs. South</div>${gameBox("FF-1","East Champion","South Champion")}</div>
+          <div class="space-y-3">
+            <div><div class="text-xs font-bold text-center text-[var(--muted-foreground)] mb-2">National Championship</div>${gameBox("CHAMP","Semi 1 Winner","Semi 2 Winner", true)}</div>
+            <div class="p-4 rounded-xl border-2 text-center" style="border-color:var(--warning); background:color-mix(in srgb, var(--warning) 14%, transparent)">
+              <div class="text-xs font-bold uppercase tracking-wider" style="color:var(--warning)">2027 Champion</div>
+              <div class="text-lg font-extrabold mt-1">${champ ? `#${champ.seed} ${esc(champ.team.team)}` : "Pick Your Champion"}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; ${esc(champ.team.rpiStr)}` : "Advance teams through the Final Four"}</div>
+            </div>
+          </div>
+          <div><div class="text-xs font-bold text-center text-[var(--muted-foreground)] mb-2">Semifinal 2 &bull; West vs. Midwest</div>${gameBox("FF-2","West Champion","Midwest Champion")}</div>`;
+      }
+
+      function renderPlayInTab() {
+        const bm = bracketModel;
+        document.getElementById("playin-tab-desc").textContent = bm.mode === "autobids"
+          ? "Official 2027 Opening Round (First Twelve): 6 AQ games (#15 & #16) + 6 At-Large games (#11 & #12)."
+          : "Pure Top 76 RPI Opening Round (seeds 14–16).";
+        const row = (id, t) => {
+          const picked = getPick(id) === t.team;
+          return `<div class="p-3 flex justify-between items-center gap-2 cursor-pointer border-t border-[var(--card-border)]" style="${picked ? "background:color-mix(in srgb, var(--primary) 14%, transparent)" : ""}" data-pick-game="${esc(id)}" data-pick-team="${esc(t.team)}" role="button" tabindex="0">
+            <div class="min-w-0">
+              <div class="text-sm font-bold">#${t.rank} ${esc(t.team)} ${bm.autoBidNames.has(t.team) ? '<span class="px-1 rounded text-xs" style="color:var(--primary); background:color-mix(in srgb, var(--primary) 14%, transparent)">AQ</span>' : ""} ${picked ? "&#10003;" : ""}</div>
+              <div class="text-xs text-[var(--muted-foreground)]">${esc(t.conference)} &bull; ${esc(t.record)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 mono">RPI ${esc(t.rpiStr)} &bull; SOS ${t.sos ?? "–"} &bull; Q1 ${esc(t.q1||"–")} &bull; Q2 ${esc(t.q2||"–")}</div>
+            </div>
+            <button type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] cursor-pointer" data-info-team="${esc(t.team)}">Info</button>
+          </div>`;
+        };
+        document.getElementById("playin-detail-mount").innerHTML = bm.playIns.map(pi => `
+          <article class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-3 py-2 flex justify-between items-center text-xs font-bold bg-[var(--background)]">
+              <span>${esc(pi.region)} Region &bull; #${pi.seed} Seed</span>
+              <span style="color:var(--warning)">${esc(pi.kind)}</span>
+            </div>
+            ${row(pi.id, pi.high)}${row(pi.id, pi.low)}
+          </article>`).join("");
+      }
+
+      function renderBubbleTab() {
+        const bm = bracketModel;
+        const card = (title, sub, list, badgeFn, color) => `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-[var(--card-border)]"><h2 class="text-sm font-bold m-0">${esc(title)}</h2><p class="text-xs text-[var(--muted-foreground)] m-0">${esc(sub)}</p></div>
+            <ul class="list-none m-0 p-0">
+              ${list.map((t,i) => `<li class="px-4 py-2 flex justify-between items-center gap-2 border-t border-[var(--card-border)] first:border-t-0 text-xs">
+                <div class="min-w-0">
+                  <button type="button" class="font-bold border-0 bg-transparent p-0 text-left text-[var(--foreground)] cursor-pointer" data-info-team="${esc(t.team)}">#${t.rank} ${esc(t.team)}</button>
+                  <div class="text-[var(--muted-foreground)]">${esc(t.conference)} &bull; ${esc(t.record)} &bull; Q1 ${esc(t.q1||"–")}</div>
+                </div>
+                <div class="flex items-center gap-2 flex-none">
+                  <span class="mono">${esc(t.rpiStr)}</span>
+                  <span class="px-2 py-0.5 rounded-full font-bold" style="color:${color}; background:color-mix(in srgb, ${color} 14%, transparent)">${esc(badgeFn(t,i))}</span>
+                </div>
+              </li>`).join("")}
+            </ul>
+          </section>`;
+        const piAL = bm.playInTeams.filter(t => !bm.autoBidNames.has(t.team));
+        const piAQ = bm.playInTeams.filter(t => bm.autoBidNames.has(t.team));
+        const risers = [...TEAMS].filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,10);
+        const fallers = [...TEAMS].filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta).slice(0,10);
+        document.getElementById("bubble-mount").innerHTML =
+          card("Last 12 Byes", "Final teams avoiding Opening Round", bm.lastByes, () => "Bye", "var(--primary)") +
+          card("Last 12 At-Large (Play-In)", "6 Opening Round games (#11 & #12)", bm.mode==="autobids"?piAL:bm.playInTeams.slice(0,12), t => { const m=bm.metaByTeam.get(t.team); return m ? `${m.region[0]} #${m.seed}` : "PI"; }, "var(--warning)") +
+          card("Bottom 12 Auto-Bids (Play-In)", "6 Opening Round games (#15 & #16)", bm.mode==="autobids"?piAQ:bm.playInTeams.slice(12,24), t => { const m=bm.metaByTeam.get(t.team); return m ? `${m.region[0]} #${m.seed}` : "AQ"; }, "var(--success)") +
+          card("First 8 Out", "First teams outside the 76 cut", bm.bubbleOut.slice(0,8), (t,i) => `Out #${i+1}`, "var(--warning)") +
+          card("Next 8 Out", "Deep bubble contenders", bm.bubbleOut.slice(8,16), (t,i) => `Out #${i+9}`, "var(--muted-foreground)") +
+          card("Biggest Risers", DATA.deltaNote || "Top gainers", risers, t => `+${t.delta}`, "var(--success)") +
+          card("Biggest Fallers", DATA.deltaNote || "Largest drops", fallers, t => `${t.delta}`, "var(--error)");
+      }
+
+      function renderRankingsTab() {
+        const bm = bracketModel;
+        const q = state.search.trim().toLowerCase();
+        const rows = TEAMS.filter(t => {
+          if (q && !t.team.toLowerCase().includes(q) && !t.conference.toLowerCase().includes(q)) return false;
+          if (state.confFilter && t.conference !== state.confFilter) return false;
+          const m = bm.metaByTeam.get(t.team);
+          if (state.statusFilter==="in" && !m) return false;
+          if (state.statusFilter==="bye" && !(m && !m.isPlayIn)) return false;
+          if (state.statusFilter==="playin" && !(m && m.isPlayIn)) return false;
+          if (state.statusFilter==="autobid" && !bm.autoBidNames.has(t.team)) return false;
+          if (state.statusFilter==="atlarge" && !(m && !bm.autoBidNames.has(t.team))) return false;
+          if (state.statusFilter==="bubbleout" && !bm.bubbleSet.has(t.team)) return false;
+          return true;
+        });
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        rows.sort((a,b) => {
+          const k = state.sortKey;
+          if (k === "sos") return ((a.sos??999)-(b.sos??999))*dir;
+          const va = a[k] ?? "", vb = b[k] ?? "";
+          return (typeof va === "number" && typeof vb === "number") ? (va-vb)*dir : String(va).localeCompare(String(vb))*dir;
+        });
+        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams`;
+        document.getElementById("rpi-tbody").innerHTML = rows.map(t => {
+          const m = bm.metaByTeam.get(t.team);
+          let st = `<span class="text-xs text-[var(--muted-foreground)]">Out</span>`;
+          if (m) {
+            const c = m.isPlayIn ? "var(--warning)" : "var(--primary)";
+            st = `<span class="px-2 py-0.5 rounded-full text-xs font-bold" style="color:${c}; background:color-mix(in srgb, ${c} 14%, transparent)">${m.region[0]} #${m.seed}${m.isPlayIn?" PI":""}${m.isAutoBid?" AQ":""}</span>`;
+          } else if (bm.bubbleSet.has(t.team)) {
+            st = `<span class="px-2 py-0.5 rounded-full text-xs font-bold" style="color:var(--warning); background:color-mix(in srgb, var(--warning) 14%, transparent)">Bubble</span>`;
+          }
+          return `<tr>
+            <td class="num tabular font-bold">${t.rank}</td>
+            <td class="ctr">${deltaBadge(t.delta)}</td>
+            <td><button type="button" class="border-0 bg-transparent p-0 font-bold text-[var(--foreground)] cursor-pointer" data-info-team="${esc(t.team)}">${esc(t.team)}</button></td>
+            <td class="text-[var(--muted-foreground)]">${esc(t.conference)}</td>
+            <td class="ctr tabular">${esc(t.record)}</td>
+            <td class="num mono">${esc(t.rpiStr)}</td>
+            <td class="num tabular">${t.sos ?? "–"}</td>
+            <td class="ctr tabular">${esc(t.q1||"–")}</td>
+            <td class="ctr tabular">${esc(t.q2||"–")}</td>
+            <td class="ctr tabular">${esc(t.q3||"–")}</td>
+            <td class="ctr tabular">${esc(t.q4||"–")}</td>
+            <td class="ctr">${st}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      function renderConfsTab() {
+        const bm = bracketModel;
+        const map = new Map();
+        bm.fieldTeams.forEach(t => {
+          const c = t.conference || "Other";
+          if (!map.has(c)) map.set(c, { conf:c, teams:[], auto:null });
+          const e = map.get(c); e.teams.push(t); if (bm.autoBidNames.has(t.team)) e.auto = t;
+        });
+        const rows = [...map.values()].sort((a,b) => b.teams.length - a.teams.length || b.teams[0].rpi - a.teams[0].rpi);
+        const max = Math.max(...rows.map(r=>r.teams.length), 1);
+        document.getElementById("conf-mount").innerHTML = rows.map(r => `
+          <div class="px-4 py-2.5 border-t border-[var(--card-border)] first:border-t-0 grid grid-cols-[140px_60px_1fr] md:grid-cols-[160px_64px_1fr_190px] gap-3 items-center text-xs">
+            <strong class="truncate">${esc(r.conf)}</strong>
+            <span class="tabular"><strong>${r.teams.length}</strong> ${r.teams.length===1?"bid":"bids"}</span>
+            <div>
+              <div class="h-2.5 rounded-full bg-[var(--background)] overflow-hidden"><div class="h-full rounded-full bg-[var(--primary)]" style="width:${Math.round(r.teams.length/max*100)}%"></div></div>
+              <div class="text-[var(--muted-foreground)] mt-1 truncate">${r.teams.map(t=>esc(t.team)).join(", ")}</div>
+            </div>
+            <div class="hidden md:block text-[var(--muted-foreground)] truncate">AQ: ${r.auto ? `<strong class="text-[var(--foreground)]">${esc(r.auto.team)}</strong>` : "–"}</div>
+          </div>`).join("");
+      }
+
+      function renderHistoryTab() {
+        const hist = DATA.history || [];
+        document.getElementById("history-mount").innerHTML = `
+          <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--card-border)]">
+              <h2 class="text-sm font-bold m-0">Daily Snapshots (9:00 AM ET Auto-Refresh)</h2>
+              <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">Scheduled via <code>America/New_York</code> cron updating WarrenNolan 2027 D1 RPI rankings and rebuilding this bracket automatically.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table>
+                <thead><tr><th>Date (ET)</th><th>Captured</th><th class="num">Teams</th><th>#1 Overall</th><th class="num">RPI</th></tr></thead>
+                <tbody>${hist.map(h => `<tr><td class="mono">${esc(h.dateET)}</td><td>${esc(h.updatedAtDisplay)}</td><td class="num tabular">${h.teamCount}</td><td><strong>${esc(h.topTeam)}</strong></td><td class="num mono">${esc(h.topRpi)}</td></tr>`).join("")}</tbody>
+              </table>
+            </div>
+          </section>`;
+      }
+
+      function openTeamDialog(nm) {
+        const t = TEAM_BY_NAME.get(nm);
+        if (!t) return;
+        const m = bracketModel.metaByTeam.get(nm);
+        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team}`;
+        document.getElementById("dlg-sub").textContent = `${t.conference}${t.confRecord ? ` (${t.confRecord})` : ""} • ${t.record}${m ? ` • ${m.region} #${m.seed}${m.isPlayIn?" (PI)":""}${m.isAutoBid?" [AQ]":""}` : " • Outside Field"}`;
+        const box = (k,v) => `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]"><div class="text-xs font-bold text-[var(--muted-foreground)]">${k}</div><div class="text-base font-extrabold tabular mt-0.5">${v}</div></div>`;
+        document.getElementById("dlg-body").innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("RPI", esc(t.rpiStr))}${box("Delta", deltaBadge(t.delta))}${box("SOS", t.sos??"–")}${box("NC Rec", esc(t.ncRecord||"–"))}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("Quad 1", esc(t.q1||"–"))}${box("Quad 2", esc(t.q2||"–"))}${box("Quad 3", esc(t.q3||"–"))}${box("Quad 4", esc(t.q4||"–"))}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("Home", esc(t.home||"–"))}${box("Road", esc(t.road||"–"))}${box("Neutral", esc(t.neutral||"–"))}${box("NC SOS", t.ncSos??"–")}</div>`;
+        document.getElementById("dlg-wn-link").href = t.scheduleUrl || DATA.sourceUrl;
+        document.getElementById("team-dialog").showModal();
+      }
+
+      function renderAll() {
+        bracketModel = buildBracket(state.mode);
+        prunePicks();
+        document.getElementById("mode-autobids").setAttribute("aria-pressed", String(state.mode==="autobids"));
+        document.getElementById("mode-pure").setAttribute("aria-pressed", String(state.mode==="pure"));
+        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked`;
+        document.getElementById("updated-text").textContent = `Updated ${DATA.updatedAtDisplay || "Live"}`;
+        document.getElementById("delta-chip").textContent = DATA.deltaNote ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ") : "Live RPI";
+        renderSummary(); renderRegions(); renderPlayInTab(); renderBubbleTab(); renderRankingsTab(); renderConfsTab(); renderHistoryTab();
+      }
+
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+      const selectTab = (t, focus=false) => {
+        tabs.forEach(x => x.setAttribute("aria-selected", String(x===t)));
+        panels.forEach(p => { p.hidden = p.getAttribute("aria-labelledby")===t.id ? false : "until-found"; });
+        t.scrollIntoView({ block:"nearest", inline:"nearest" });
+        if (focus) t.focus();
+      };
+      tabs.forEach((t,i) => {
+        t.addEventListener("click", () => selectTab(t));
+        t.addEventListener("keydown", e => {
+          if (e.key==="ArrowRight"){ e.preventDefault(); selectTab(tabs[(i+1)%tabs.length], true); }
+          if (e.key==="ArrowLeft"){ e.preventDefault(); selectTab(tabs[(i-1+tabs.length)%tabs.length], true); }
+        });
+      });
+
+      document.addEventListener("click", e => {
+        const gotoBtn = e.target.closest("[data-goto-tab]");
+        if (gotoBtn) {
+          const t = document.getElementById(gotoBtn.getAttribute("data-goto-tab"));
+          if (t) { selectTab(t, true); window.scrollTo({ top:0, behavior:"smooth" }); }
+          return;
+        }
+        const info = e.target.closest("[data-info-team]");
+        if (info) { e.stopPropagation(); openTeamDialog(info.getAttribute("data-info-team")); return; }
+        const pick = e.target.closest("[data-pick-game]");
+        if (pick && !pick.disabled) { setPick(pick.getAttribute("data-pick-game"), pick.getAttribute("data-pick-team")); return; }
+        const reg = e.target.closest("[data-region]");
+        if (reg) { state.regionFilter = reg.getAttribute("data-region"); renderRegions(); }
+      });
+      document.addEventListener("keydown", e => {
+        if ((e.key==="Enter"||e.key===" ") && e.target.matches('[role="button"][data-pick-game]')) {
+          e.preventDefault(); setPick(e.target.getAttribute("data-pick-game"), e.target.getAttribute("data-pick-team"));
+        }
+      });
+
+      document.getElementById("mode-autobids").addEventListener("click", () => { state.mode="autobids"; try{localStorage.setItem(STORAGE_KEY_MODE,state.mode);}catch{} renderAll(); });
+      document.getElementById("mode-pure").addEventListener("click", () => { state.mode="pure"; try{localStorage.setItem(STORAGE_KEY_MODE,state.mode);}catch{} renderAll(); });
+      document.getElementById("btn-autopick").addEventListener("click", autoPick);
+      document.getElementById("btn-reset-picks").addEventListener("click", resetPicks);
+
+      const cs = document.getElementById("rank-conf");
+      cs.innerHTML = `<option value="">All Conferences (${(DATA.conferences||[]).length})</option>` + (DATA.conferences||[]).map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      document.getElementById("rank-search").addEventListener("input", e => { state.search=e.target.value; renderRankingsTab(); });
+      cs.addEventListener("change", e => { state.confFilter=e.target.value; renderRankingsTab(); });
+      document.getElementById("rank-status").addEventListener("change", e => { state.statusFilter=e.target.value; renderRankingsTab(); });
+      document.querySelectorAll("#rpi-table thead th[data-sort]").forEach(th => {
+        th.addEventListener("click", () => {
+          const k = th.getAttribute("data-sort");
+          state.sortDir = state.sortKey===k ? (state.sortDir==="asc"?"desc":"asc") : (k==="rpi"||k==="delta"?"desc":"asc");
+          state.sortKey = k;
+          renderRankingsTab();
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

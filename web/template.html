@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f3d6e'/%3E%3Cpath d='M7 9h6v6H7m6-3h5v10h-5m5-5h7' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <title>2027 NCAA 76-Team Bracketology | Live RPI Projection</title>
+  <meta name="description" content="Interactive 76-team NCAA Men's Basketball Tournament bracket automatically updated daily at 9:00 AM ET from WarrenNolan 2027 D1 RPI rankings.">
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      /* Palette primitives */
+      --bg-light: #f4f5f2;
+      --bg-dark: #0e131a;
+      --surface-light: #ffffff;
+      --surface-dark: #151c26;
+      --surface-2-light: #eceee9;
+      --surface-2-dark: #1c2533;
+      --ink-light: #131922;
+      --ink-dark: #edf2f7;
+      --muted-light: #525d6d;
+      --muted-dark: #98a6b8;
+      --border-light: #d7dcd3;
+      --border-dark: #273244;
+      --border-strong-light: #b8c0b3;
+      --border-strong-dark: #3a4961;
+
+      --navy-light: #0f3d6e;
+      --navy-dark: #63a4e8;
+      --navy-bg-light: #e7eff8;
+      --navy-bg-dark: #162b44;
+
+      --court-light: #c24924;
+      --court-dark: #f08252;
+      --court-bg-light: #fbebe5;
+      --court-bg-dark: #361e15;
+
+      --up-light: #157347;
+      --up-dark: #4fd18b;
+      --up-bg-light: #e6f4ec;
+      --up-bg-dark: #132c20;
+
+      --down-light: #b42318;
+      --down-dark: #f97066;
+      --down-bg-light: #fdecec;
+      --down-bg-dark: #35191a;
+
+      --gold-light: #9a6700;
+      --gold-dark: #f2c14e;
+      --gold-bg-light: #fef6df;
+      --gold-bg-dark: #33280f;
+
+      /* Adaptive semantic tokens */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --ink: var(--ink-light);
+      --muted: var(--muted-light);
+      --border: var(--border-light);
+      --border-strong: var(--border-strong-light);
+      --navy: var(--navy-light);
+      --navy-bg: var(--navy-bg-light);
+      --court: var(--court-light);
+      --court-bg: var(--court-bg-light);
+      --up: var(--up-light);
+      --up-bg: var(--up-bg-light);
+      --down: var(--down-light);
+      --down-bg: var(--down-bg-light);
+      --gold: var(--gold-light);
+      --gold-bg: var(--gold-bg-light);
+      --accent-color: var(--court);
+      --scrollbar-track: var(--surface-2);
+      --scrollbar-thumb: var(--border-strong);
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.12);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-2: var(--surface-2-dark);
+        --ink: var(--ink-dark);
+        --muted: var(--muted-dark);
+        --border: var(--border-dark);
+        --border-strong: var(--border-strong-dark);
+        --navy: var(--navy-dark);
+        --navy-bg: var(--navy-bg-dark);
+        --court: var(--court-dark);
+        --court-bg: var(--court-bg-dark);
+        --up: var(--up-dark);
+        --up-bg: var(--up-bg-dark);
+        --down: var(--down-dark);
+        --down-bg: var(--down-bg-dark);
+        --gold: var(--gold-dark);
+        --gold-bg: var(--gold-bg-dark);
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+        --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --ink: light-dark(var(--ink-light), var(--ink-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+        --navy: light-dark(var(--navy-light), var(--navy-dark));
+        --navy-bg: light-dark(var(--navy-bg-light), var(--navy-bg-dark));
+        --court: light-dark(var(--court-light), var(--court-dark));
+        --court-bg: light-dark(var(--court-bg-light), var(--court-bg-dark));
+        --up: light-dark(var(--up-light), var(--up-dark));
+        --up-bg: light-dark(var(--up-bg-light), var(--up-bg-dark));
+        --down: light-dark(var(--down-light), var(--down-dark));
+        --down-bg: light-dark(var(--down-bg-light), var(--down-bg-dark));
+        --gold: light-dark(var(--gold-light), var(--gold-dark));
+        --gold-bg: light-dark(var(--gold-bg-light), var(--gold-bg-dark));
+      }
+    }
+
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+
+    html {
+      accent-color: var(--accent-color);
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    a {
+      color: var(--navy);
+      text-decoration: none;
+    }
+    a:hover { text-decoration: underline; }
+
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--navy);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Header & Masthead */
+    .masthead {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1560px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    @media (max-width: 640px) {
+      .container { padding: 0 12px; }
+    }
+
+    .masthead-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 0 14px;
+    }
+
+    .brand-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--court);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 1rem + 1.2vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .masthead-sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .freshness-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .meta-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--up);
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .btn-primary { color: #0a1018; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .btn-primary { color: #0a1018; }
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--navy); }
+
+    .picks-meter {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 4px;
+    }
+    .picks-meter strong { color: var(--ink); }
+
+    /* Tabs */
+    .tablist-wrap {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: inline proximity;
+    }
+    .tablist::-webkit-scrollbar { display: none; }
+
+    .tablist [role="tab"],
+    .tablist > button {
+      position: relative;
+      flex: none;
+      border: 0;
+      background: transparent;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      scroll-snap-align: start;
+      transition: color 0.15s;
+    }
+    .tablist > button:hover { color: var(--ink); }
+    .tablist > button[aria-selected="true"] {
+      color: var(--navy);
+    }
+    .tablist > button[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      border-block-end: 3px solid var(--navy);
+    }
+
+    .tab-badge {
+      display: inline-block;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-weight: 700;
+    }
+    button[aria-selected="true"] .tab-badge {
+      background: var(--navy-bg);
+      color: var(--navy);
+    }
+
+    /* Main Panel Area */
+    main {
+      padding: 18px 0 48px;
+    }
+
+    .panel-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Summary KPI strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Section Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Region jump bar */
+    .region-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .region-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .region-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .region-pill[aria-pressed="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .region-pill[aria-pressed="true"] { color: #0a1018; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .region-pill[aria-pressed="true"] { color: #0a1018; }
+    }
+
+    /* Opening Round Compact Grid (in Bracket Tab) */
+    .playin-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 10px;
+      padding: 14px 16px;
+    }
+
+    .playin-mini {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .playin-mini-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .tag-aq {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: var(--navy-bg);
+      color: var(--navy);
+      vertical-align: middle;
+      margin-left: 3px;
+    }
+    .tag-pi {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      background: var(--court-bg);
+      color: var(--court);
+      vertical-align: middle;
+      margin-left: 3px;
+    }
+
+    /* Matchup slot button */
+    .slot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 30px;
+      padding: 4px 7px;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+      transition: background 0.1s;
+    }
+    .slot + .slot {
+      border-top: 1px solid var(--border);
+    }
+    .slot:hover:not(:disabled) {
+      background: var(--navy-bg);
+    }
+    .slot:disabled {
+      cursor: default;
+      opacity: 0.72;
+    }
+    .slot.is-picked {
+      background: var(--navy-bg);
+      font-weight: 700;
+    }
+    .slot.is-eliminated {
+      opacity: 0.5;
+    }
+    .slot.is-champ {
+      background: var(--gold-bg);
+      font-weight: 800;
+    }
+    .slot-seed {
+      flex: none;
+      width: 18px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .slot-name {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    .slot-rpi {
+      flex: none;
+      font-size: 10.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .slot-info {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .slot-info:hover {
+      background: var(--border);
+      color: var(--ink);
+    }
+    .slot-row {
+      display: flex;
+      align-items: stretch;
+    }
+    .slot-row + .slot-row {
+      border-top: 1px solid var(--border);
+    }
+    .slot-row .slot {
+      border-top: 0;
+      flex: 1;
+      min-width: 0;
+    }
+    .slot-row .slot-info {
+      align-self: center;
+      margin-right: 3px;
+    }
+    .slot-row.is-picked {
+      background: var(--navy-bg);
+    }
+    .slot-row.is-eliminated {
+      opacity: 0.5;
+    }
+    .slot-row.is-champ {
+      background: var(--gold-bg);
+    }
+
+    /* Classic Regional Bracket Grid */
+    .bracket-region {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .region-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .region-header h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .region-scroll {
+      overflow-x: auto;
+      padding: 14px 16px 18px;
+    }
+
+    .region-tree {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(195px, 1fr)) minmax(165px, 0.85fr);
+      gap: 0 22px;
+      min-width: 980px;
+      align-items: stretch;
+    }
+    .region-tree.rtl {
+      direction: rtl;
+    }
+    .region-tree.rtl > * {
+      direction: ltr;
+    }
+
+    .round-col {
+      display: flex;
+      flex-direction: column;
+    }
+    .round-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .round-games {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 10px;
+    }
+
+    .game-box {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: visible;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Bracket connector lines */
+    .round-col:not(.is-final) .game-box::after {
+      content: "";
+      position: absolute;
+      right: -12px;
+      top: 50%;
+      width: 11px;
+      border-top: 1.5px solid var(--border-strong);
+      pointer-events: none;
+    }
+    .region-tree.rtl .round-col:not(.is-final) .game-box::after {
+      right: auto;
+      left: -12px;
+    }
+    .round-col:not(.is-first) .game-box::before {
+      content: "";
+      position: absolute;
+      left: -11px;
+      top: 50%;
+      width: 10px;
+      border-top: 1.5px solid var(--border-strong);
+      pointer-events: none;
+    }
+    .region-tree.rtl .round-col:not(.is-first) .game-box::before {
+      left: auto;
+      right: -11px;
+    }
+
+    .pair-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-around;
+      gap: 8px;
+      position: relative;
+      flex: 1;
+    }
+    .round-col:not(.is-final) .pair-wrap::after {
+      content: "";
+      position: absolute;
+      right: -12px;
+      top: 25%;
+      bottom: 25%;
+      border-right: 1.5px solid var(--border-strong);
+      pointer-events: none;
+    }
+    .region-tree.rtl .round-col:not(.is-final) .pair-wrap::after {
+      right: auto;
+      left: -12px;
+    }
+
+    .region-champ-box {
+      border: 1.5px solid var(--navy);
+      background: var(--navy-bg);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+    }
+    .region-champ-box .label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+    .region-champ-box .name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .region-champ-box .meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Final Four Stage */
+    .ff-grid {
+      display: grid;
+      grid-template-columns: 1fr minmax(240px, 1.15fr) 1fr;
+      gap: 18px;
+      padding: 20px 18px;
+      align-items: center;
+    }
+    @media (max-width: 860px) {
+      .ff-grid { grid-template-columns: 1fr; }
+    }
+
+    .champ-banner {
+      border: 2px solid var(--gold);
+      background: var(--gold-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .champ-banner .kicker {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+    }
+    .champ-banner .winner {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+    .champ-banner .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Play-In Detailed Matchup Cards */
+    .playin-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 420px) {
+      .playin-detail-grid { grid-template-columns: 1fr; }
+    }
+    .pi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .pi-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pi-team-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 10px 14px;
+      align-items: center;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .pi-team-row:hover { background: var(--navy-bg); }
+    .pi-team-row.selected { background: var(--navy-bg); }
+    .pi-team-row + .pi-team-row { border-top: 1px solid var(--border); }
+    .pi-team-name { font-weight: 700; font-size: 14px; }
+    .pi-team-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .pi-stats {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .pi-stats span strong { color: var(--ink); font-family: var(--font-mono); }
+
+    /* Bubble Watch Grid */
+    .bubble-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .bubble-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .bubble-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .bubble-list li:first-child { border-top: 0; }
+    .bubble-list button.team-btn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      color: var(--ink);
+    }
+    .bubble-list button.team-btn:hover { color: var(--navy); text-decoration: underline; }
+
+    /* Delta pills */
+    .delta {
+      display: inline-block;
+      min-width: 28px;
+      text-align: center;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-up { background: var(--up-bg); color: var(--up); }
+    .delta-down { background: var(--down-bg); color: var(--down); }
+    .delta-flat { color: var(--muted); }
+
+    /* Status pills */
+    .status-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .st-bye { background: var(--navy-bg); color: var(--navy); }
+    .st-pi { background: var(--court-bg); color: var(--court); }
+    .st-aq { background: var(--up-bg); color: var(--up); }
+    .st-bubble { background: var(--gold-bg); color: var(--gold); }
+    .st-out { background: var(--surface-2); color: var(--muted); }
+
+    /* Table Controls & Responsive Table */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .filter-bar input[type="search"],
+    .filter-bar select {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-size: 13px;
+    }
+    .filter-bar input[type="search"] {
+      flex: 1 1 200px;
+      min-width: 160px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 780px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border-strong);
+      padding: 9px 10px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--ink); }
+    thead th.num, tbody td.num { text-align: right; }
+    thead th.ctr, tbody td.ctr { text-align: center; }
+    tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr.in-field td:first-child { font-weight: 800; color: var(--navy); }
+    tbody tr.cut-line td { border-top: 2px dashed var(--court); }
+    .tbl-team-btn {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--ink);
+      text-align: left;
+    }
+    .tbl-team-btn:hover { color: var(--navy); text-decoration: underline; }
+
+    /* Conference bar chart */
+    .conf-row {
+      display: grid;
+      grid-template-columns: 160px 56px 1fr 180px;
+      gap: 12px;
+      align-items: center;
+      padding: 9px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .conf-row:first-child { border-top: 0; }
+    @media (max-width: 720px) {
+      .conf-row { grid-template-columns: 120px 44px 1fr; }
+      .conf-auto { display: none; }
+    }
+    .conf-bar-track {
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .conf-bar-fill {
+      height: 100%;
+      background: var(--navy);
+      border-radius: 999px;
+    }
+
+    /* Native Modal Dialog */
+    dialog {
+      max-width: min(560px, calc(100vw - 24px));
+      width: 100%;
+      padding: 0;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-md);
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(10, 15, 24, 0.55);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .dlg-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .dlg-head h1 {
+      font-size: 19px;
+      margin: 0;
+    }
+    .dlg-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dlg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .dlg-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .dlg-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+    .dlg-stat .k {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .dlg-stat .v {
+      font-size: 16px;
+      font-weight: 800;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dlg-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 18px 0 28px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+  <script>/*__NCAA_RPI_DATA__*/</script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">
+      <div class="masthead-top">
+        <div>
+          <div class="brand-eyebrow">Live D1 Men's Basketball Projection</div>
+          <h1>2027 NCAA 76-Team Bracketology</h1>
+          <p class="masthead-sub" id="masthead-sub">Seeded from WarrenNolan.com D1 RPI rankings &bull; Automatically updated daily at 9:00 AM ET</p>
+        </div>
+        <div class="freshness-bar">
+          <span class="meta-chip" id="updated-chip"><span class="dot" aria-hidden="true"></span><span id="updated-text">Loading&hellip;</span></span>
+          <span class="meta-chip" id="delta-chip">Delta</span>
+        </div>
+      </div>
+
+      <div class="controls-strip">
+        <div class="control-group">
+          <div class="segmented" role="group" aria-label="Seeding format">
+            <button type="button" id="mode-autobids" aria-pressed="true">Auto-Bids + At-Large (76)</button>
+            <button type="button" id="mode-pure" aria-pressed="false">Pure Top 76 RPI</button>
+          </div>
+          <span class="picks-meter" id="picks-meter"><strong>0</strong> / 75 picked</span>
+        </div>
+        <div class="control-group">
+          <button type="button" class="btn btn-primary" id="btn-autopick">Auto-Pick by RPI</button>
+          <button type="button" class="btn" id="btn-reset-picks">Reset Picks</button>
+          <select id="theme-select" aria-label="Color theme" class="btn" style="padding-right: 8px;">
+            <option value="auto">Theme: System</option>
+            <option value="light">Theme: Light</option>
+            <option value="dark">Theme: Dark</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tablist-wrap" aria-label="Bracket views">
+    <div class="container">
+      <div class="tablist" focusgroup="tablist nomemory" role="tablist" aria-label="Tournament views">
+        <button type="button" role="tab" id="tab-bracket" aria-selected="true" focusgroupstart>Full Bracket<span class="tab-badge">76</span></button>
+        <button type="button" role="tab" id="tab-playins" aria-selected="false">Play-In Games<span class="tab-badge">12</span></button>
+        <button type="button" role="tab" id="tab-bubble" aria-selected="false">Bubble Watch</button>
+        <button type="button" role="tab" id="tab-rankings" aria-selected="false">All RPI<span class="tab-badge">365</span></button>
+        <button type="button" role="tab" id="tab-confs" aria-selected="false">Conference Bids</button>
+        <button type="button" role="tab" id="tab-history" aria-selected="false">Updates Log</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: FULL BRACKET -->
+    <div role="tabpanel" id="panel-bracket" aria-labelledby="tab-bracket">
+      <div class="panel-inner">
+        <section class="summary-strip" id="summary-strip" aria-label="Bracket summary"></section>
+
+        <div class="region-bar">
+          <div class="region-pills" role="group" aria-label="Filter region view">
+            <button type="button" class="region-pill" data-region="ALL" aria-pressed="true">All Regions</button>
+            <button type="button" class="region-pill" data-region="East" aria-pressed="false">East</button>
+            <button type="button" class="region-pill" data-region="South" aria-pressed="false">South</button>
+            <button type="button" class="region-pill" data-region="West" aria-pressed="false">West</button>
+            <button type="button" class="region-pill" data-region="Midwest" aria-pressed="false">Midwest</button>
+            <button type="button" class="region-pill" data-region="FF" aria-pressed="false">Final Four</button>
+          </div>
+          <span class="card-sub">Click any team to advance &bull; <button type="button" data-goto-tab="tab-playins" style="border:0; background:transparent; padding:0; color:var(--navy); font-weight:700; cursor:pointer; text-decoration:underline;">Pick Play-In Games &rarr;</button></span>
+        </div>
+
+        <div id="regions-mount" style="display:flex; flex-direction:column; gap:18px;"></div>
+
+        <section class="card" id="final-four-section" aria-label="Final Four and National Championship">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Final Four &amp; National Championship</h2>
+              <div class="card-sub">East vs. South &bull; West vs. Midwest</div>
+            </div>
+          </div>
+          <div class="ff-grid" id="ff-mount"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 2: OPENING ROUND -->
+    <div role="tabpanel" id="panel-playins" aria-labelledby="tab-playins" hidden="until-found">
+      <div class="panel-inner">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Opening Round Matchups (24 Teams &rarr; 12 Winners)</h2>
+              <div class="card-sub" id="playin-tab-desc">Side-by-side RPI, SOS, and Quadrant resumes for every play-in game.</div>
+            </div>
+          </div>
+        </div>
+        <div class="playin-detail-grid" id="playin-detail-mount"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: BUBBLE WATCH -->
+    <div role="tabpanel" id="panel-bubble" aria-labelledby="tab-bubble" hidden="until-found">
+      <div class="panel-inner">
+        <div class="bubble-grid" id="bubble-mount"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: ALL 365 RPI RANKINGS -->
+    <div role="tabpanel" id="panel-rankings" aria-labelledby="tab-rankings" hidden="until-found">
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">All Division I RPI Rankings</h2>
+              <div class="card-sub" id="rankings-count">365 teams</div>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <input type="search" id="rank-search" placeholder="Search team or conference&hellip;" aria-label="Search teams">
+            <select id="rank-conf" aria-label="Filter by conference">
+              <option value="">All Conferences (32)</option>
+            </select>
+            <select id="rank-status" aria-label="Filter by bracket status">
+              <option value="all">All Statuses</option>
+              <option value="in">In 76-Team Field</option>
+              <option value="bye">Round of 64 Bye (52)</option>
+              <option value="playin">Opening Round / Play-In (24)</option>
+              <option value="autobid">Auto-Bids (32)</option>
+              <option value="atlarge">At-Large (44)</option>
+              <option value="bubbleout">First 16 Out</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table id="rpi-table">
+              <thead>
+                <tr>
+                  <th class="num" data-sort="rank">Rank</th>
+                  <th class="ctr" data-sort="delta">Delta</th>
+                  <th data-sort="team">Team</th>
+                  <th data-sort="conference">Conference</th>
+                  <th class="ctr" data-sort="record">Record</th>
+                  <th class="num" data-sort="rpi">RPI</th>
+                  <th class="num" data-sort="sos">SOS</th>
+                  <th class="ctr">Q1</th>
+                  <th class="ctr">Q2</th>
+                  <th class="ctr">Q3</th>
+                  <th class="ctr">Q4</th>
+                  <th class="ctr">Status</th>
+                </tr>
+              </thead>
+              <tbody id="rpi-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 5: CONFERENCE BIDS -->
+    <div role="tabpanel" id="panel-confs" aria-labelledby="tab-confs" hidden="until-found">
+      <div class="panel-inner">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Conference Bid Breakdown (76-Team Field)</h2>
+              <div class="card-sub">Total tournament bids, auto-bid leaders, and average field RPI by conference.</div>
+            </div>
+          </div>
+          <div id="conf-mount"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- TAB 6: UPDATES LOG -->
+    <div role="tabpanel" id="panel-history" aria-labelledby="tab-history" hidden="until-found">
+      <div class="panel-inner" id="history-mount"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      Data source: <a href="https://www.warrennolan.com/mens-college-basketball/d1/2027/rpi/rankings" target="_blank" rel="noopener">WarrenNolan.com 2027 D1 RPI Rankings</a> &amp; Nitty-Gritty Report.
+      Auto-refreshed every morning at 9:00 AM ET. 76-team bracket uses 52 Round of 64 byes + 12 Opening Round play-in games (75 total games).
+      Picks are saved locally in your browser.
+    </div>
+  </footer>
+
+  <!-- Native Modal Scouting Sheet -->
+  <dialog id="team-dialog" closedby="any" aria-labelledby="dlg-title">
+    <div class="dlg-head">
+      <div>
+        <h1 id="dlg-title">Team Name</h1>
+        <div class="card-sub" id="dlg-sub">Conference &bull; Record</div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn" value="close" aria-label="Close team details">Close</button>
+      </form>
+    </div>
+    <div class="dlg-body" id="dlg-body"></div>
+    <div class="dlg-foot">
+      <a id="dlg-wn-link" href="#" target="_blank" rel="noopener">View full schedule on WarrenNolan &rarr;</a>
+      <form method="dialog">
+        <button type="submit" class="btn btn-primary" value="done">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], conferences: [], history: [] };
+      const TEAMS = DATA.teams || [];
+      const TEAM_BY_NAME = new Map(TEAMS.map(t => [t.team, t]));
+      const REGIONS = ["East", "South", "West", "Midwest"];
+      const R64_SEED_PAIRS = [
+        [1, 16], [8, 9], [5, 12], [4, 13],
+        [6, 11], [3, 14], [7, 10], [2, 15]
+      ];
+      const STORAGE_KEY_PICKS = "ncaa76_picks_v1_" + (DATA.season || "2027");
+      const STORAGE_KEY_MODE = "ncaa76_mode_v1";
+      const STORAGE_KEY_THEME = "ncaa76_theme_v1";
+
+      let state = {
+        mode: localStorage.getItem(STORAGE_KEY_MODE) || "autobids",
+        regionFilter: "ALL",
+        picks: {},
+        sortKey: "rank",
+        sortDir: "asc",
+        search: "",
+        confFilter: "",
+        statusFilter: "all",
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PICKS) || "{}");
+        if (saved && typeof saved === "object") state.picks = saved;
+      } catch {}
+
+      let bracketModel = null;
+
+      /* ----- Utilities ----- */
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function deltaHtml(val) {
+        if (!val) return `<span class="delta delta-flat">&ndash;</span>`;
+        if (val > 0) return `<span class="delta delta-up">+${val}</span>`;
+        return `<span class="delta delta-down">${val}</span>`;
+      }
+
+      function formatTeamTags(teamObj, meta) {
+        let html = "";
+        if (meta && meta.isAutoBid) html += `<span class="tag-aq" title="Conference Automatic Bid">AQ</span>`;
+        if (meta && meta.isPlayIn) html += `<span class="tag-pi" title="Opening Round Play-In">PI</span>`;
+        return html;
+      }
+
+      /* ----- 76-Team Bracket Seeding Engine ----- */
+      function buildBracket(mode) {
+        const autoBidNames = new Set();
+        const autoBids = [];
+        const confsSeen = new Set();
+        for (const t of TEAMS) {
+          if (t.conference && t.conference !== "Other" && !confsSeen.has(t.conference)) {
+            confsSeen.add(t.conference);
+            autoBids.push(t);
+            autoBidNames.add(t.team);
+          }
+        }
+
+        const metaByTeam = new Map();
+        const regionSlots = { East: {}, South: {}, West: {}, Midwest: {} };
+        const playIns = [];
+        let fieldTeams = [];
+        let byeTeams = [];
+        let playInTeams = [];
+        let bubbleOut = [];
+        let lastByes = [];
+
+        function assignSCurve(items, seedLine) {
+          const order = seedLine % 2 === 1 ? REGIONS : [...REGIONS].reverse();
+          for (let i = 0; i < 4 && i < items.length; i++) {
+            regionSlots[order[i]][seedLine] = { ...items[i], region: order[i], seed: seedLine };
+          }
+        }
+
+        if (mode === "pure") {
+          fieldTeams = TEAMS.slice(0, 76);
+          bubbleOut = TEAMS.slice(76, 92);
+          byeTeams = fieldTeams.slice(0, 52);
+          playInTeams = fieldTeams.slice(52, 76);
+          lastByes = byeTeams.slice(40, 52);
+
+          for (let s = 1; s <= 13; s++) {
+            const slice = byeTeams.slice((s - 1) * 4, s * 4).map(t => ({
+              type: "team",
+              team: t,
+              isAutoBid: autoBidNames.has(t.team),
+            }));
+            assignSCurve(slice, s);
+          }
+
+          // Seeds 14, 15, 16: 8 peer teams per line -> 4 play-in games each
+          [14, 15, 16].forEach((seedLine, gIdx) => {
+            const group = playInTeams.slice(gIdx * 8, gIdx * 8 + 8);
+            const pairs = [];
+            for (let i = 0; i < 4; i++) {
+              const high = group[i];
+              const low = group[7 - i];
+              pairs.push({
+                type: "playin",
+                id: `PI-${seedLine}-${i + 1}`,
+                high,
+                low,
+                label: `RPI #${high.rank} vs #${low.rank}`,
+                kind: "Pure RPI",
+                highAuto: autoBidNames.has(high.team),
+                lowAuto: autoBidNames.has(low.team),
+              });
+            }
+            assignSCurve(pairs, seedLine);
+          });
+        } else {
+          // Official 2027 NCAA 76-Team Rule:
+          // - 32 Automatic Qualifiers (highest-RPI team per conference) + 44 At-Large = 76 teams
+          // - Opening Round ("First Twelve" — 12 games, 24 teams -> 12 winners):
+          //   * 6 AQ play-in games = 12 lowest AQs (4 games at #16, 2 games at #15 facing top two #2 seeds)
+          //   * 6 At-Large play-in games = 12 lowest At-Large (4 games at #12, 2 games at #11 facing top two #6 seeds)
+          // - 52 bye teams (top 20 AQs + top 32 At-Large) fill the remaining Round of 64 slots
+          const atLargeNeeded = Math.max(0, 76 - autoBids.length);
+          const atLargeAll = TEAMS.filter(t => !autoBidNames.has(t.team));
+          const atLarge = atLargeAll.slice(0, atLargeNeeded);
+          bubbleOut = atLargeAll.slice(atLargeNeeded, atLargeNeeded + 16);
+
+          const bottom12Autos = autoBids.slice(-12); // ranks 21..32 among AQs
+          const top20Autos = autoBids.slice(0, -12);
+          const last12AtLarge = atLarge.slice(-12); // ranks 33..44 among At-Large
+          const top32AtLarge = atLarge.slice(0, -12);
+
+          byeTeams = [...top20Autos, ...top32AtLarge].sort((a, b) => a.rank - b.rank);
+          playInTeams = [...last12AtLarge, ...bottom12Autos].sort((a, b) => a.rank - b.rank);
+          fieldTeams = [...byeTeams, ...playInTeams].sort((a, b) => a.rank - b.rank);
+          lastByes = top32AtLarge.slice(-12);
+
+          // Adjacent seed-list pairing per NCAA.org ("paired closest on the seed list; e.g. 75 vs 76")
+          const mkAdjPairs = (list, prefix, kind, isAuto) => {
+            const out = [];
+            for (let i = 0; i < list.length; i += 2) {
+              const high = list[i];
+              const low = list[i + 1];
+              out.push({
+                type: "playin",
+                id: `${prefix}-${i / 2 + 1}`,
+                high,
+                low,
+                label: kind,
+                kind,
+                highAuto: isAuto,
+                lowAuto: isAuto,
+              });
+            }
+            return out;
+          };
+
+          // 6 AQ play-ins: next 4 lowest (indices 0..3) -> 2 games on #15; bottom 8 (indices 4..11) -> 4 games on #16
+          const aq15PlayIns = mkAdjPairs(bottom12Autos.slice(0, 4), "PI-AQ15", "AQ Play-In", true);
+          const aq16PlayIns = mkAdjPairs(bottom12Autos.slice(4, 12), "PI-AQ16", "AQ Play-In", true);
+
+          // 6 At-Large play-ins: top 4 of last 12 (indices 0..3) -> 2 games on #11; bottom 8 (indices 4..11) -> 4 games on #12
+          const al11PlayIns = mkAdjPairs(last12AtLarge.slice(0, 4), "PI-AL11", "At-Large PI", false);
+          const al12PlayIns = mkAdjPairs(last12AtLarge.slice(4, 12), "PI-AL12", "At-Large PI", false);
+
+          // Even S-curve order is [Midwest, West, South, East], so Midwest & West hold the top two #2 seeds and top two #6 seeds
+          let byeIdx = 0;
+          const nextBye = () => {
+            const t = byeTeams[byeIdx++];
+            return { type: "team", team: t, isAutoBid: autoBidNames.has(t.team) };
+          };
+
+          for (let s = 1; s <= 10; s++) {
+            assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], s);
+          }
+
+          // Seed 11 (odd line order: E, S, W, MW): 2 bye teams to East & South, 2 AL play-ins to West & Midwest (facing top two #6 seeds)
+          const bye11a = nextBye();
+          const bye11b = nextBye();
+          regionSlots.East[11] = { ...bye11a, region: "East", seed: 11 };
+          regionSlots.South[11] = { ...bye11b, region: "South", seed: 11 };
+          regionSlots.West[11] = { ...al11PlayIns[0], region: "West", seed: 11 };
+          regionSlots.Midwest[11] = { ...al11PlayIns[1], region: "Midwest", seed: 11 };
+
+          // Seed 12 (even line): all 4 AL play-in games (facing all four #5 seeds)
+          assignSCurve(al12PlayIns, 12);
+
+          // Seeds 13 & 14: next 8 bye teams
+          assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], 13);
+          assignSCurve([nextBye(), nextBye(), nextBye(), nextBye()], 14);
+
+          // Seed 15 (odd line): 2 bye teams to East & South (lower two #2 seeds), 2 AQ play-ins to West & Midwest (facing top two #2 seeds)
+          const bye15a = nextBye();
+          const bye15b = nextBye();
+          regionSlots.East[15] = { ...bye15a, region: "East", seed: 15 };
+          regionSlots.South[15] = { ...bye15b, region: "South", seed: 15 };
+          regionSlots.West[15] = { ...aq15PlayIns[0], region: "West", seed: 15 };
+          regionSlots.Midwest[15] = { ...aq15PlayIns[1], region: "Midwest", seed: 15 };
+
+          // Seed 16 (even line: MW, W, S, E): bottom 8 AQs (weakest play-in faces #1 overall East)
+          assignSCurve(aq16PlayIns, 16);
+        }
+
+        // Flatten playIns & annotate team metadata
+        for (const region of REGIONS) {
+          for (let s = 1; s <= 16; s++) {
+            const slot = regionSlots[region][s];
+            if (!slot) continue;
+            if (slot.type === "team") {
+              metaByTeam.set(slot.team.team, {
+                inField: true,
+                region,
+                seed: s,
+                isPlayIn: false,
+                isAutoBid: autoBidNames.has(slot.team.team),
+                slotId: null,
+              });
+            } else {
+              playIns.push(slot);
+              metaByTeam.set(slot.high.team, {
+                inField: true,
+                region,
+                seed: s,
+                isPlayIn: true,
+                isAutoBid: autoBidNames.has(slot.high.team),
+                opponent: slot.low,
+                playInId: slot.id,
+              });
+              metaByTeam.set(slot.low.team, {
+                inField: true,
+                region,
+                seed: s,
+                isPlayIn: true,
+                isAutoBid: autoBidNames.has(slot.low.team),
+                opponent: slot.high,
+                playInId: slot.id,
+              });
+            }
+          }
+        }
+
+        // Sort play-ins by region then seed
+        playIns.sort((a, b) => REGIONS.indexOf(a.region) - REGIONS.indexOf(b.region) || a.seed - b.seed);
+
+        const bubbleSet = new Set(bubbleOut.map(t => t.team));
+        return {
+          mode,
+          autoBids,
+          autoBidNames,
+          fieldTeams,
+          fieldSet: new Set(fieldTeams.map(t => t.team)),
+          byeTeams,
+          playInTeams,
+          lastByes,
+          bubbleOut,
+          bubbleSet,
+          regionSlots,
+          playIns,
+          metaByTeam,
+        };
+      }
+
+      /* ----- Pick Resolution ----- */
+      function pickKey(id) {
+        return `${state.mode}:${id}`;
+      }
+
+      function getPick(id) {
+        return state.picks[pickKey(id)] || null;
+      }
+
+      function setPick(id, teamName) {
+        const k = pickKey(id);
+        if (state.picks[k] === teamName) {
+          delete state.picks[k];
+        } else {
+          state.picks[k] = teamName;
+        }
+        pruneDownstreamPicks();
+        savePicks();
+        renderAll();
+      }
+
+      function savePicks() {
+        try {
+          localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(state.picks));
+        } catch {}
+      }
+
+      function resolveGameParticipants(id) {
+        // Compute current teams for any game ID
+        const bm = bracketModel;
+        if (id.startsWith("PI-")) {
+          const pi = bm.playIns.find(p => p.id === id);
+          return pi ? [slotEntry(pi.high, pi.seed, pi.region), slotEntry(pi.low, pi.seed, pi.region)] : [null, null];
+        }
+        const m = id.match(/^(East|South|West|Midwest)-R(\d+)-(\d+)$/);
+        if (m) {
+          const [, region, rndStr, idxStr] = m;
+          const rnd = Number(rndStr);
+          const idx = Number(idxStr);
+          if (rnd === 1) {
+            const [sA, sB] = R64_SEED_PAIRS[idx];
+            return [resolveRegionSlotWinner(region, sA), resolveRegionSlotWinner(region, sB)];
+          }
+          const prevA = resolveGameWinner(`${region}-R${rnd - 1}-${idx * 2}`);
+          const prevB = resolveGameWinner(`${region}-R${rnd - 1}-${idx * 2 + 1}`);
+          return [prevA, prevB];
+        }
+        if (id === "FF-1") {
+          return [resolveGameWinner("East-R4-0"), resolveGameWinner("South-R4-0")];
+        }
+        if (id === "FF-2") {
+          return [resolveGameWinner("West-R4-0"), resolveGameWinner("Midwest-R4-0")];
+        }
+        if (id === "CHAMP") {
+          return [resolveGameWinner("FF-1"), resolveGameWinner("FF-2")];
+        }
+        return [null, null];
+      }
+
+      function slotEntry(team, seed, region) {
+        if (!team) return null;
+        return {
+          team,
+          seed,
+          region,
+          meta: bracketModel.metaByTeam.get(team.team),
+        };
+      }
+
+      function resolveRegionSlotWinner(region, seed) {
+        const s = bracketModel.regionSlots[region][seed];
+        if (!s) return null;
+        if (s.type === "team") return slotEntry(s.team, seed, region);
+        return resolveGameWinner(s.id);
+      }
+
+      function resolveGameWinner(id) {
+        const pickedName = getPick(id);
+        if (!pickedName) return null;
+        const [a, b] = resolveGameParticipants(id);
+        if (a && a.team.team === pickedName) return a;
+        if (b && b.team.team === pickedName) return b;
+        return null;
+      }
+
+      function pruneDownstreamPicks() {
+        const prefix = `${state.mode}:`;
+        // Iterate multiple times so cascading invalid picks get cleaned
+        for (let pass = 0; pass < 7; pass++) {
+          let changed = false;
+          for (const k of Object.keys(state.picks)) {
+            if (!k.startsWith(prefix)) continue;
+            const id = k.slice(prefix.length);
+            const [a, b] = resolveGameParticipants(id);
+            const val = state.picks[k];
+            const valid = (a && a.team.team === val) || (b && b.team.team === val);
+            if (!valid) {
+              delete state.picks[k];
+              changed = true;
+            }
+          }
+          if (!changed) break;
+        }
+      }
+
+      function countPicks() {
+        const prefix = `${state.mode}:`;
+        return Object.keys(state.picks).filter(k => k.startsWith(prefix)).length;
+      }
+
+      function autoPickByRpi() {
+        const pickBetter = (id) => {
+          const [a, b] = resolveGameParticipants(id);
+          if (a && b) {
+            state.picks[pickKey(id)] = a.team.rank <= b.team.rank ? a.team.team : b.team.team;
+          }
+        };
+        bracketModel.playIns.forEach(p => pickBetter(p.id));
+        for (const r of REGIONS) {
+          for (let i = 0; i < 8; i++) pickBetter(`${r}-R1-${i}`);
+          for (let i = 0; i < 4; i++) pickBetter(`${r}-R2-${i}`);
+          for (let i = 0; i < 2; i++) pickBetter(`${r}-R3-${i}`);
+          pickBetter(`${r}-R4-0`);
+        }
+        pickBetter("FF-1");
+        pickBetter("FF-2");
+        pickBetter("CHAMP");
+        savePicks();
+        renderAll();
+      }
+
+      function resetPicks() {
+        const prefix = `${state.mode}:`;
+        for (const k of Object.keys(state.picks)) {
+          if (k.startsWith(prefix)) delete state.picks[k];
+        }
+        savePicks();
+        renderAll();
+      }
+
+      /* ----- Rendering Helpers ----- */
+      function playInPlaceholder(region, seed) {
+        const s = bracketModel.regionSlots[region]?.[seed];
+        if (s && s.type === "playin") {
+          return { text: `${s.high.team} / ${s.low.team}`, seed, gotoTab: "tab-playins" };
+        }
+        return { text: `Winner #${seed}`, seed: null, gotoTab: null };
+      }
+
+      function renderSlotRow(gameId, entry, placeholder, isChampHighlight = false) {
+        if (!entry) {
+          if (placeholder && typeof placeholder === "object") {
+            const seedTxt = placeholder.seed ? String(placeholder.seed) : "&ndash;";
+            if (placeholder.gotoTab) {
+              return `<div class="slot-row"><button type="button" class="slot" data-goto-tab="${esc(placeholder.gotoTab)}" title="Open Play-In Games tab to pick ${esc(placeholder.text)}"><span class="slot-seed">${seedTxt}</span><span class="slot-name" style="color:var(--court); font-weight:600;">${esc(placeholder.text)}</span><span class="tag-pi">PI</span></button></div>`;
+            }
+            return `<div class="slot-row"><button type="button" class="slot" disabled><span class="slot-seed">${seedTxt}</span><span class="slot-name" style="color:var(--muted)">${esc(placeholder.text)}</span></button></div>`;
+          }
+          return `<div class="slot-row"><button type="button" class="slot" disabled><span class="slot-seed">&ndash;</span><span class="slot-name" style="color:var(--muted)">${esc(placeholder)}</span></button></div>`;
+        }
+        const winner = resolveGameWinner(gameId);
+        const picked = winner && winner.team.team === entry.team.team;
+        const eliminated = winner && !picked;
+        const cls = isChampHighlight && picked ? "is-champ" : picked ? "is-picked" : eliminated ? "is-eliminated" : "";
+        return `
+          <div class="slot-row ${cls}">
+            <button type="button" class="slot ${cls}" data-pick-game="${esc(gameId)}" data-pick-team="${esc(entry.team.team)}" title="Advance ${esc(entry.team.team)}">
+              <span class="slot-seed">${entry.seed}</span>
+              <span class="slot-name">${esc(entry.team.team)}${formatTeamTags(entry.team, entry.meta)}</span>
+              <span class="slot-rpi">${esc(entry.team.rpiStr)}</span>
+            </button>
+            <button type="button" class="slot-info" data-info-team="${esc(entry.team.team)}" aria-label="Scouting report for ${esc(entry.team.team)}">i</button>
+          </div>
+        `;
+      }
+
+      function renderGameBox(gameId, phA, phB, isChampHighlight = false) {
+        const [a, b] = resolveGameParticipants(gameId);
+        return `
+          <div class="game-box">
+            ${renderSlotRow(gameId, a, phA, isChampHighlight)}
+            ${renderSlotRow(gameId, b, phB, isChampHighlight)}
+          </div>
+        `;
+      }
+
+      function renderSummary() {
+        const bm = bracketModel;
+        const topSeeds = [1, 2, 3, 4].map(i => bm.regionSlots[REGIONS[i - 1]][1]?.team?.team).filter(Boolean);
+        const lastBye = bm.lastByes[bm.lastByes.length - 1];
+        const firstOut = bm.bubbleOut[0];
+        const champ = resolveGameWinner("CHAMP");
+        const autoBidCount = bm.mode === "autobids" ? bm.autoBids.length : bm.fieldTeams.filter(t => bm.autoBidNames.has(t.team)).length;
+
+        document.getElementById("summary-strip").innerHTML = `
+          <div class="kpi-card">
+            <div class="kpi-label">No. 1 Seeds</div>
+            <div class="kpi-value" style="font-size:14px; line-height:1.35;">${topSeeds.map(esc).join(" &bull; ")}</div>
+            <div class="kpi-sub">Overall #1: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0]?.rpiStr || "")})</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Field Breakdown</div>
+            <div class="kpi-value tabular">76 Teams</div>
+            <div class="kpi-sub">${bm.mode === "autobids" ? `${autoBidCount} Auto-Bids + ${76 - autoBidCount} At-Large` : "Pure Top 76 by RPI"} &bull; 52 Byes + 24 Play-In</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Cut Line</div>
+            <div class="kpi-value" style="font-size:15px;">${firstOut ? `#${firstOut.rank} ${esc(firstOut.team)}` : "&ndash;"}</div>
+            <div class="kpi-sub">First team out &bull; Last bye: ${lastBye ? esc(lastBye.team) : "&ndash;"}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Your Champion</div>
+            <div class="kpi-value" style="font-size:16px; color:${champ ? "var(--gold)" : "var(--muted)"};">${champ ? `${champ.seed} ${esc(champ.team.team)}` : "Unpicked"}</div>
+            <div class="kpi-sub">${countPicks()} of 75 games picked</div>
+          </div>
+        `;
+      }
+
+      function renderRegions() {
+        const filter = state.regionFilter;
+        document.getElementById("final-four-section").hidden = !(filter === "ALL" || filter === "FF");
+
+        const regionsToShow = filter === "ALL" ? REGIONS : REGIONS.includes(filter) ? [filter] : [];
+        const mount = document.getElementById("regions-mount");
+        mount.innerHTML = regionsToShow.map(r => {
+          const champ = resolveGameWinner(`${r}-R4-0`);
+          const makeR1Pairs = () => {
+            let html = "";
+            for (let p = 0; p < 4; p++) {
+              const i0 = p * 2, i1 = p * 2 + 1;
+              const [s0a, s0b] = R64_SEED_PAIRS[i0];
+              const [s1a, s1b] = R64_SEED_PAIRS[i1];
+              html += `<div class="pair-wrap">
+                ${renderGameBox(`${r}-R1-${i0}`, playInPlaceholder(r, s0a), playInPlaceholder(r, s0b))}
+                ${renderGameBox(`${r}-R1-${i1}`, playInPlaceholder(r, s1a), playInPlaceholder(r, s1b))}
+              </div>`;
+            }
+            return html;
+          };
+          const makeR2Pairs = () => {
+            let html = "";
+            for (let p = 0; p < 2; p++) {
+              html += `<div class="pair-wrap">
+                ${renderGameBox(`${r}-R2-${p * 2}`, "R64 Winner", "R64 Winner")}
+                ${renderGameBox(`${r}-R2-${p * 2 + 1}`, "R64 Winner", "R64 Winner")}
+              </div>`;
+            }
+            return html;
+          };
+          const makeR3Pair = () => `<div class="pair-wrap">
+            ${renderGameBox(`${r}-R3-0`, "R32 Winner", "R32 Winner")}
+            ${renderGameBox(`${r}-R3-1`, "R32 Winner", "R32 Winner")}
+          </div>`;
+
+          return `
+            <section class="bracket-region" id="region-${r}" aria-label="${r} Region">
+              <div class="region-header">
+                <h2>${r} Region</h2>
+                <span class="card-sub">Top Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")} (${esc(bracketModel.regionSlots[r][1]?.team?.rpiStr || "")})</span>
+              </div>
+              <div class="region-scroll">
+                <div class="region-tree">
+                  <div class="round-col is-first">
+                    <div class="round-label">Round of 64</div>
+                    <div class="round-games">${makeR1Pairs()}</div>
+                  </div>
+                  <div class="round-col">
+                    <div class="round-label">Round of 32</div>
+                    <div class="round-games">${makeR2Pairs()}</div>
+                  </div>
+                  <div class="round-col">
+                    <div class="round-label">Sweet 16</div>
+                    <div class="round-games">${makeR3Pair()}</div>
+                  </div>
+                  <div class="round-col is-final">
+                    <div class="round-label">Elite Eight</div>
+                    <div class="round-games">${renderGameBox(`${r}-R4-0`, "S16 Winner", "S16 Winner")}</div>
+                  </div>
+                  <div class="round-col is-final" style="justify-content:center;">
+                    <div class="round-label">Region Champion</div>
+                    <div class="round-games" style="justify-content:center;">
+                      <div class="region-champ-box">
+                        <div class="label">${r} Winner</div>
+                        <div class="name">${champ ? `${champ.seed} ${esc(champ.team.team)}` : "TBD"}</div>
+                        <div class="meta">${champ ? `RPI ${esc(champ.team.rpiStr)} &bull; ${esc(champ.team.record)}` : "Pick Elite Eight"}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          `;
+        }).join("");
+
+        // Final Four & Championship
+        const champ = resolveGameWinner("CHAMP");
+        document.getElementById("ff-mount").innerHTML = `
+          <div>
+            <div class="round-label">Semifinal 1 &bull; East vs. South</div>
+            ${renderGameBox("FF-1", "East Champion", "South Champion")}
+          </div>
+          <div>
+            <div class="round-label">National Championship</div>
+            ${renderGameBox("CHAMP", "Semifinal 1 Winner", "Semifinal 2 Winner", true)}
+            <div class="champ-banner">
+              <div class="kicker">2027 National Champion</div>
+              <div class="winner">${champ ? `#${champ.seed} ${esc(champ.team.team)}` : "Pick Your Champion"}</div>
+              <div class="meta">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; RPI ${esc(champ.team.rpiStr)}` : "Advance winners from the Final Four"}</div>
+            </div>
+          </div>
+          <div>
+            <div class="round-label">Semifinal 2 &bull; West vs. Midwest</div>
+            ${renderGameBox("FF-2", "West Champion", "Midwest Champion")}
+          </div>
+        `;
+      }
+
+      function renderPlayInDetailTab() {
+        const bm = bracketModel;
+        document.getElementById("playin-tab-desc").textContent = bm.mode === "autobids"
+          ? "Official 2027 Opening Round (First Twelve): 6 Auto-Bid games (#15 & #16 seeds) + 6 At-Large games (#11 & #12 seeds). Click either team to advance."
+          : "All 12 Opening Round games in Pure Top 76 RPI mode (seeds 14, 15, and 16).";
+
+        const renderTeamBlock = (piId, t) => {
+          const picked = getPick(piId) === t.team;
+          return `
+            <div class="pi-team-row ${picked ? "selected" : ""}" data-pick-game="${esc(piId)}" data-pick-team="${esc(t.team)}" role="button" tabindex="0">
+              <div>
+                <div class="pi-team-name">#${t.rank} ${esc(t.team)} ${bm.autoBidNames.has(t.team) ? '<span class="tag-aq">AQ</span>' : ""} ${picked ? "&#10003;" : ""}</div>
+                <div class="pi-team-sub">${esc(t.conference)}${t.confRecord ? ` (${esc(t.confRecord)})` : ""} &bull; ${esc(t.record)}</div>
+                <div class="pi-stats">
+                  <span>RPI <strong>${esc(t.rpiStr)}</strong></span>
+                  <span>SOS <strong>${t.sos ?? "&ndash;"}</strong></span>
+                  <span>Q1 <strong>${esc(t.q1 || "&ndash;")}</strong></span>
+                  <span>Q2 <strong>${esc(t.q2 || "&ndash;")}</strong></span>
+                  <span>Road <strong>${esc(t.road || "&ndash;")}</strong></span>
+                </div>
+              </div>
+              <button type="button" class="btn" data-info-team="${esc(t.team)}" style="padding:4px 8px;">Details</button>
+            </div>
+          `;
+        };
+
+        document.getElementById("playin-detail-mount").innerHTML = bm.playIns.map(pi => `
+          <article class="pi-card">
+            <div class="pi-card-head">
+              <span>${esc(pi.region)} Region &bull; #${pi.seed} Seed</span>
+              <span class="status-pill st-pi">${esc(pi.kind)}</span>
+            </div>
+            ${renderTeamBlock(pi.id, pi.high)}
+            ${renderTeamBlock(pi.id, pi.low)}
+          </article>
+        `).join("");
+      }
+
+      function renderBubbleTab() {
+        const bm = bracketModel;
+        const makeCard = (title, sub, list, badgeCls, badgeFn) => `
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">${esc(title)}</h2>
+                <div class="card-sub">${esc(sub)}</div>
+              </div>
+            </div>
+            <ul class="bubble-list">
+              ${list.map((t, i) => `
+                <li>
+                  <div style="min-width:0;">
+                    <button type="button" class="team-btn" data-info-team="${esc(t.team)}"><span class="tabular" style="color:var(--muted); margin-right:5px;">#${t.rank}</span>${esc(t.team)}</button>
+                    <div class="card-sub">${esc(t.conference)} &bull; ${esc(t.record)} &bull; Q1 ${esc(t.q1 || "&ndash;")}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex:none;">
+                    <span class="mono" style="font-size:12px;">${esc(t.rpiStr)}</span>
+                    <span class="status-pill ${badgeCls}">${esc(badgeFn(t, i))}</span>
+                  </div>
+                </li>
+              `).join("")}
+            </ul>
+          </section>
+        `;
+
+        const piAL = bm.playInTeams.filter(t => !bm.autoBidNames.has(t.team));
+        const piAQ = bm.playInTeams.filter(t => bm.autoBidNames.has(t.team));
+        const risers = [...TEAMS].filter(t => t.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 10);
+        const fallers = [...TEAMS].filter(t => t.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 10);
+
+        document.getElementById("bubble-mount").innerHTML =
+          makeCard("Last 12 Byes", "Final teams avoiding Opening Round", bm.lastByes, "st-bye", () => "Bye") +
+          makeCard("Last 12 At-Large (Play-In)", "6 Opening Round games (#11 & #12 seeds)", bm.mode === "autobids" ? piAL : bm.playInTeams.slice(0, 12), "st-pi", t => {
+            const m = bm.metaByTeam.get(t.team);
+            return m ? `${m.region[0]} #${m.seed}` : "PI";
+          }) +
+          makeCard("Bottom 12 Auto-Bids (Play-In)", "6 Opening Round games (#15 & #16 seeds)", bm.mode === "autobids" ? piAQ : bm.playInTeams.slice(12, 24), "st-aq", t => {
+            const m = bm.metaByTeam.get(t.team);
+            return m ? `${m.region[0]} #${m.seed}` : "AQ";
+          }) +
+          makeCard("First 8 Out", "First teams outside the 76-team cut", bm.bubbleOut.slice(0, 8), "st-bubble", (t, i) => `Out #${i + 1}`) +
+          makeCard("Next 8 Out", "Deep bubble contenders", bm.bubbleOut.slice(8, 16), "st-out", (t, i) => `Out #${i + 9}`) +
+          makeCard("Biggest RPI Risers", DATA.deltaNote || "Top rank gainers", risers, "st-aq", t => `+${t.delta}`) +
+          makeCard("Biggest RPI Fallers", DATA.deltaNote || "Largest rank drops", fallers, "st-pi", t => `${t.delta}`);
+      }
+
+      function renderRankingsTab() {
+        const bm = bracketModel;
+        const q = state.search.trim().toLowerCase();
+        const cf = state.confFilter;
+        const sf = state.statusFilter;
+
+        let rows = TEAMS.filter(t => {
+          if (q && !t.team.toLowerCase().includes(q) && !t.conference.toLowerCase().includes(q)) return false;
+          if (cf && t.conference !== cf) return false;
+          const m = bm.metaByTeam.get(t.team);
+          if (sf === "in" && !m) return false;
+          if (sf === "bye" && !(m && !m.isPlayIn)) return false;
+          if (sf === "playin" && !(m && m.isPlayIn)) return false;
+          if (sf === "autobid" && !bm.autoBidNames.has(t.team)) return false;
+          if (sf === "atlarge" && !(m && !bm.autoBidNames.has(t.team))) return false;
+          if (sf === "bubbleout" && !bm.bubbleSet.has(t.team)) return false;
+          return true;
+        });
+
+        const dir = state.sortDir === "asc" ? 1 : -1;
+        rows.sort((a, b) => {
+          const k = state.sortKey;
+          if (k === "sos") {
+            return ((a.sos ?? 999) - (b.sos ?? 999)) * dir;
+          }
+          const va = a[k] ?? "";
+          const vb = b[k] ?? "";
+          if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+          return String(va).localeCompare(String(vb)) * dir;
+        });
+
+        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams`;
+
+        const tbody = document.getElementById("rpi-tbody");
+        tbody.innerHTML = rows.map(t => {
+          const m = bm.metaByTeam.get(t.team);
+          let statusHtml = `<span class="status-pill st-out">Out</span>`;
+          if (m) {
+            if (m.isPlayIn) {
+              statusHtml = `<span class="status-pill st-pi">${m.region[0]} #${m.seed} PI${m.isAutoBid ? " AQ" : ""}</span>`;
+            } else {
+              statusHtml = `<span class="status-pill st-bye">${m.region[0]} #${m.seed}${m.isAutoBid ? " AQ" : ""}</span>`;
+            }
+          } else if (bm.bubbleSet.has(t.team)) {
+            statusHtml = `<span class="status-pill st-bubble">Bubble Out</span>`;
+          }
+          const trCls = m ? "in-field" : "";
+          return `
+            <tr class="${trCls}">
+              <td class="num tabular">${t.rank}</td>
+              <td class="ctr">${deltaHtml(t.delta)}</td>
+              <td><button type="button" class="tbl-team-btn" data-info-team="${esc(t.team)}">${esc(t.team)}</button>${bm.autoBidNames.has(t.team) ? ' <span class="tag-aq">AQ</span>' : ""}</td>
+              <td>${esc(t.conference)}</td>
+              <td class="ctr tabular">${esc(t.record)}</td>
+              <td class="num mono">${esc(t.rpiStr)}</td>
+              <td class="num tabular">${t.sos ?? "&ndash;"}</td>
+              <td class="ctr tabular">${esc(t.q1 || "&ndash;")}</td>
+              <td class="ctr tabular">${esc(t.q2 || "&ndash;")}</td>
+              <td class="ctr tabular">${esc(t.q3 || "&ndash;")}</td>
+              <td class="ctr tabular">${esc(t.q4 || "&ndash;")}</td>
+              <td class="ctr">${statusHtml}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderConferencesTab() {
+        const bm = bracketModel;
+        const map = new Map();
+        for (const t of bm.fieldTeams) {
+          const c = t.conference || "Other";
+          if (!map.has(c)) map.set(c, { conf: c, teams: [], auto: null });
+          const entry = map.get(c);
+          entry.teams.push(t);
+          if (bm.autoBidNames.has(t.team)) entry.auto = t;
+        }
+        const rows = [...map.values()].sort((a, b) => b.teams.length - a.teams.length || (b.teams[0].rpi - a.teams[0].rpi));
+        const maxBids = Math.max(...rows.map(r => r.teams.length), 1);
+
+        document.getElementById("conf-mount").innerHTML = rows.map(r => {
+          const avgRpi = (r.teams.reduce((s, t) => s + t.rpi, 0) / r.teams.length).toFixed(4);
+          const pct = Math.round((r.teams.length / maxBids) * 100);
+          return `
+            <div class="conf-row">
+              <strong>${esc(r.conf)}</strong>
+              <span class="tabular"><strong>${r.teams.length}</strong> ${r.teams.length === 1 ? "bid" : "bids"}</span>
+              <div>
+                <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${pct}%"></div></div>
+                <div class="card-sub" style="margin-top:3px;">Avg RPI ${avgRpi} &bull; ${r.teams.slice(0, 6).map(t => esc(t.team)).join(", ")}${r.teams.length > 6 ? `&hellip;` : ""}</div>
+              </div>
+              <div class="conf-auto card-sub">AQ: ${r.auto ? `<strong>${esc(r.auto.team)}</strong> (#${r.auto.rank})` : "&ndash;"}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderHistoryTab() {
+        const hist = DATA.history || [];
+        const diff = DATA.diff || {};
+        const diffHtml = diff.hasPrevious
+          ? `
+            <div class="summary-strip">
+              <div class="kpi-card">
+                <div class="kpi-label">Compared To</div>
+                <div class="kpi-value">${esc(diff.previousDate)}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Entered Field (76)</div>
+                <div class="kpi-value" style="font-size:14px;">${diff.enteredField.length ? diff.enteredField.map(esc).join(", ") : "No changes"}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Dropped Out</div>
+                <div class="kpi-value" style="font-size:14px;">${diff.exitedField.length ? diff.exitedField.map(esc).join(", ") : "No changes"}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-label">Biggest Mover</div>
+                <div class="kpi-value" style="font-size:14px;">${diff.biggestRiser ? `${esc(diff.biggestRiser.team)} (+${diff.biggestRiser.change})` : "&ndash;"}</div>
+              </div>
+            </div>
+          `
+          : `<div class="kpi-card"><div class="kpi-label">Baseline Snapshot Recorded</div><div class="kpi-sub">Today (${esc(DATA.dateET)}) is the first snapshot. Tomorrow's 9:00 AM ET refresh will automatically compute day-over-day entries, drops, and rank jumps.</div></div>`;
+
+        document.getElementById("history-mount").innerHTML = `
+          ${diffHtml}
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recorded Daily Snapshots</h2>
+                <div class="card-sub">Schedule: Daily at 9:00 AM ET (<code>America/New_York</code>) via <code>scripts/update_rpi.py</code></div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date (ET)</th>
+                    <th>Captured At</th>
+                    <th class="num">D1 Teams</th>
+                    <th>#1 Overall RPI</th>
+                    <th class="num">RPI Value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${hist.map(h => `
+                    <tr>
+                      <td class="mono">${esc(h.dateET)}</td>
+                      <td>${esc(h.updatedAtDisplay)}</td>
+                      <td class="num tabular">${h.teamCount}</td>
+                      <td><strong>${esc(h.topTeam)}</strong></td>
+                      <td class="num mono">${esc(h.topRpi)}</td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        `;
+      }
+
+      function renderTeamDialog(teamName) {
+        const t = TEAM_BY_NAME.get(teamName);
+        if (!t) return;
+        const m = bracketModel.metaByTeam.get(teamName);
+        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team}`;
+        document.getElementById("dlg-sub").textContent = `${t.conference}${t.confRecord ? ` (${t.confRecord})` : ""} • Record: ${t.record}${m ? ` • Projected ${m.region} #${m.seed}${m.isPlayIn ? " (Play-In)" : ""}${m.isAutoBid ? " [AQ]" : ""}` : " • Outside 76-Team Field"}`;
+
+        document.getElementById("dlg-body").innerHTML = `
+          <div class="dlg-grid">
+            <div class="dlg-stat"><div class="k">RPI Value</div><div class="v mono">${esc(t.rpiStr)}</div></div>
+            <div class="dlg-stat"><div class="k">RPI Delta</div><div class="v">${deltaHtml(t.delta)}</div></div>
+            <div class="dlg-stat"><div class="k">SOS Rank</div><div class="v">${t.sos ?? "&ndash;"}</div></div>
+            <div class="dlg-stat"><div class="k">NC Record</div><div class="v">${esc(t.ncRecord || "&ndash;")}</div></div>
+          </div>
+          <div class="dlg-grid">
+            <div class="dlg-stat"><div class="k">Quad 1</div><div class="v">${esc(t.q1 || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 2</div><div class="v">${esc(t.q2 || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 3</div><div class="v">${esc(t.q3 || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 4</div><div class="v">${esc(t.q4 || "&ndash;")}</div></div>
+          </div>
+          <div class="dlg-grid">
+            <div class="dlg-stat"><div class="k">Home</div><div class="v">${esc(t.home || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Road</div><div class="v">${esc(t.road || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Neutral</div><div class="v">${esc(t.neutral || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">NC SOS</div><div class="v">${t.ncSos ?? "&ndash;"}</div></div>
+          </div>
+          ${m && m.opponent ? `<div class="kpi-card" style="background:var(--court-bg); border-color:var(--court);"><div class="kpi-label" style="color:var(--court);">Opening Round Opponent</div><div class="kpi-value" style="font-size:15px;">#${m.opponent.rank} ${esc(m.opponent.team)} (${esc(m.opponent.record)}, RPI ${esc(m.opponent.rpiStr)})</div></div>` : ""}
+        `;
+
+        const link = document.getElementById("dlg-wn-link");
+        link.href = t.scheduleUrl || DATA.sourceUrl;
+        document.getElementById("team-dialog").showModal();
+      }
+
+      function renderAll() {
+        bracketModel = buildBracket(state.mode);
+        pruneDownstreamPicks();
+
+        document.getElementById("mode-autobids").setAttribute("aria-pressed", String(state.mode === "autobids"));
+        document.getElementById("mode-pure").setAttribute("aria-pressed", String(state.mode === "pure"));
+        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked`;
+
+        document.getElementById("updated-text").textContent = `Updated ${DATA.updatedAtDisplay || "Live"}`;
+        document.getElementById("delta-chip").textContent = DATA.deltaNote
+          ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ")
+          : "Live D1 RPI";
+
+        renderSummary();
+        renderRegions();
+        renderPlayInDetailTab();
+        renderBubbleTab();
+        renderRankingsTab();
+        renderConferencesTab();
+        renderHistoryTab();
+      }
+
+      /* ----- Accessible Tabs (hidden="until-found" + beforematch sync) ----- */
+      const tabs = [...document.querySelectorAll('[role="tab"]')];
+      const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+
+      function selectTab(targetTab, focusTab = false) {
+        tabs.forEach(tab => {
+          const active = tab === targetTab;
+          tab.setAttribute("aria-selected", String(active));
+          tab.toggleAttribute("focusgroupstart", active);
+        });
+        panels.forEach(panel => {
+          const match = panel.getAttribute("aria-labelledby") === targetTab.id;
+          if (match) {
+            panel.hidden = false;
+            panel.setAttribute("tabindex", "0");
+          } else {
+            panel.hidden = "until-found";
+            panel.removeAttribute("tabindex");
+          }
+        });
+        targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (focusTab) targetTab.focus();
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener("click", () => selectTab(tab));
+        tab.addEventListener("keydown", e => {
+          if (e.key === "ArrowRight") { e.preventDefault(); selectTab(tabs[(idx + 1) % tabs.length], true); }
+          if (e.key === "ArrowLeft") { e.preventDefault(); selectTab(tabs[(idx - 1 + tabs.length) % tabs.length], true); }
+          if (e.key === "Home") { e.preventDefault(); selectTab(tabs[0], true); }
+          if (e.key === "End") { e.preventDefault(); selectTab(tabs[tabs.length - 1], true); }
+        });
+      });
+
+      panels.forEach(panel => {
+        panel.addEventListener("beforematch", () => {
+          const t = document.getElementById(panel.getAttribute("aria-labelledby"));
+          if (t) selectTab(t);
+        });
+      });
+
+      /* ----- Dialog light-dismiss fallback (Safari) ----- */
+      if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const outside = (e, dlg) => {
+          const r = dlg.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dlg of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dlg.addEventListener("pointerdown", e => { pressedOutside = outside(e, dlg); });
+          dlg.addEventListener("pointerup", e => { if (pressedOutside && outside(e, dlg)) dlg.close(); });
+        }
+      }
+
+      /* ----- Event Wiring ----- */
+      document.addEventListener("keydown", e => {
+        if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"][data-pick-game]')) {
+          e.preventDefault();
+          setPick(e.target.getAttribute("data-pick-game"), e.target.getAttribute("data-pick-team"));
+        }
+      });
+
+      document.addEventListener("click", e => {
+        const gotoBtn = e.target.closest("[data-goto-tab]");
+        if (gotoBtn) {
+          const t = document.getElementById(gotoBtn.getAttribute("data-goto-tab"));
+          if (t) {
+            selectTab(t, true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+          return;
+        }
+        const infoBtn = e.target.closest("[data-info-team]");
+        if (infoBtn) {
+          e.stopPropagation();
+          renderTeamDialog(infoBtn.getAttribute("data-info-team"));
+          return;
+        }
+        const pickEl = e.target.closest("[data-pick-game]");
+        if (pickEl && !pickEl.disabled) {
+          setPick(pickEl.getAttribute("data-pick-game"), pickEl.getAttribute("data-pick-team"));
+          return;
+        }
+        const regBtn = e.target.closest("[data-region]");
+        if (regBtn) {
+          state.regionFilter = regBtn.getAttribute("data-region");
+          document.querySelectorAll("[data-region]").forEach(b => b.setAttribute("aria-pressed", String(b === regBtn)));
+          renderRegions();
+        }
+      });
+
+      document.getElementById("mode-autobids").addEventListener("click", () => {
+        state.mode = "autobids";
+        localStorage.setItem(STORAGE_KEY_MODE, state.mode);
+        renderAll();
+      });
+      document.getElementById("mode-pure").addEventListener("click", () => {
+        state.mode = "pure";
+        localStorage.setItem(STORAGE_KEY_MODE, state.mode);
+        renderAll();
+      });
+      document.getElementById("btn-autopick").addEventListener("click", autoPickByRpi);
+      document.getElementById("btn-reset-picks").addEventListener("click", resetPicks);
+
+      // Theme selector
+      const themeSelect = document.getElementById("theme-select");
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || "auto";
+      themeSelect.value = savedTheme;
+      const applyTheme = v => {
+        if (v === "auto") document.documentElement.removeAttribute("data-theme");
+        else document.documentElement.setAttribute("data-theme", v);
+      };
+      applyTheme(savedTheme);
+      themeSelect.addEventListener("change", () => {
+        localStorage.setItem(STORAGE_KEY_THEME, themeSelect.value);
+        applyTheme(themeSelect.value);
+      });
+
+      // Populate conference dropdown
+      const confSel = document.getElementById("rank-conf");
+      confSel.innerHTML = `<option value="">All Conferences (${(DATA.conferences || []).length})</option>` +
+        (DATA.conferences || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+
+      document.getElementById("rank-search").addEventListener("input", e => {
+        state.search = e.target.value;
+        renderRankingsTab();
+      });
+      confSel.addEventListener("change", e => {
+        state.confFilter = e.target.value;
+        renderRankingsTab();
+      });
+      document.getElementById("rank-status").addEventListener("change", e => {
+        state.statusFilter = e.target.value;
+        renderRankingsTab();
+      });
+
+      document.querySelectorAll("#rpi-table thead th[data-sort]").forEach(th => {
+        th.addEventListener("click", () => {
+          const k = th.getAttribute("data-sort");
+          if (state.sortKey === k) {
+            state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+          } else {
+            state.sortKey = k;
+            state.sortDir = (k === "rpi" || k === "delta") ? "desc" : "asc";
+          }
+          document.querySelectorAll("#rpi-table thead th[data-sort]").forEach(h => {
+            h.removeAttribute("aria-sort");
+            h.textContent = h.textContent.replace(/ [▲▼]$/, "");
+          });
+          th.setAttribute("aria-sort", state.sortDir === "asc" ? "ascending" : "descending");
+          th.textContent = th.textContent + (state.sortDir === "asc" ? " ▲" : " ▼");
+          renderRankingsTab();
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
