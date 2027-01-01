@@ -1131,6 +1131,49 @@
       font-size: 12px;
       color: var(--muted);
     }
+    /* Metric Source Tabs (RPI vs WAB) */
+    .metric-bar {
+      display: flex;
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .metric-bar::-webkit-scrollbar { display: none; }
+    .metric-tab {
+      position: relative;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-bottom: 0;
+      border-radius: 9px 9px 0 0;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, color 0.15s;
+    }
+    .metric-tab:hover { color: var(--ink); }
+    .metric-tab[aria-pressed="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #ffffff;
+    }
+    :root[data-theme="dark"] .metric-tab[aria-pressed="true"] { color: #0a1018; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .metric-tab[aria-pressed="true"] { color: #0a1018; }
+    }
+    .metric-tab .src-sub {
+      font-size: 11px;
+      font-weight: 500;
+      opacity: 0.85;
+    }
   </style>
   <script>/*__NCAA_RPI_DATA__*/</script>
 </head>
@@ -1147,6 +1190,11 @@
           <span class="meta-chip" id="updated-chip"><span class="dot" aria-hidden="true"></span><span id="updated-text">Loading&hellip;</span></span>
           <span class="meta-chip" id="delta-chip">Delta</span>
         </div>
+      </div>
+
+      <div class="metric-bar" role="group" aria-label="Ranking metric">
+        <button type="button" class="metric-tab" id="metric-rpi" data-metric="rpi" aria-pressed="true">RPI Bracket <span class="src-sub">WarrenNolan.com</span></button>
+        <button type="button" class="metric-tab" id="metric-wab" data-metric="wab" aria-pressed="false">WAB Bracket <span class="src-sub">NCAA.com</span></button>
       </div>
 
       <div class="controls-strip">
@@ -1243,7 +1291,7 @@
         <section class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">All Division I RPI Rankings</h2>
+              <h2 class="card-title" id="rankings-title">All Division I RPI Rankings</h2>
               <div class="card-sub" id="rankings-count">365 teams</div>
             </div>
           </div>
@@ -1272,6 +1320,7 @@
                   <th data-sort="conference">Conference</th>
                   <th class="ctr" data-sort="record">Record</th>
                   <th class="num" data-sort="rpi">RPI</th>
+                  <th class="num" data-sort="wab">WAB</th>
                   <th class="num" data-sort="sos">SOS</th>
                   <th class="ctr">Q1</th>
                   <th class="ctr">Q2</th>
@@ -1294,7 +1343,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Conference Bid Breakdown (76-Team Field)</h2>
-              <div class="card-sub">Total tournament bids, auto-bid leaders, and average field RPI by conference.</div>
+              <div class="card-sub">Total tournament bids, auto-bid leaders, and average field score by conference.</div>
             </div>
           </div>
           <div id="conf-mount"></div>
@@ -1310,9 +1359,9 @@
 
   <footer>
     <div class="container">
-      Data source: <a href="https://www.warrennolan.com/mens-college-basketball/d1/2027/rpi/rankings" target="_blank" rel="noopener">WarrenNolan.com 2027 D1 RPI Rankings</a> &amp; Nitty-Gritty Report.
+      Data sources: <a href="https://www.warrennolan.com/mens-college-basketball/d1/2027/rpi/rankings" target="_blank" rel="noopener">WarrenNolan.com 2027 D1 RPI Rankings</a> &amp; Nitty-Gritty Report, plus <a href="https://www.ncaa.com/rankings/basketball-men/d1/ncaa-mens-basketball-wab-ranking" target="_blank" rel="noopener">NCAA.com WAB Rankings</a>.
       Auto-refreshed every morning at 9:00 AM ET. 76-team bracket uses 52 Round of 64 byes + 12 Opening Round play-in games (75 total games).
-      Picks are saved locally in your browser.
+      Picks are saved locally in your browser per ranking metric.
     </div>
   </footer>
 
@@ -1340,9 +1389,11 @@
     (() => {
       "use strict";
 
-      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], conferences: [], history: [] };
-      const TEAMS = DATA.teams || [];
-      const TEAM_BY_NAME = new Map(TEAMS.map(t => [t.team, t]));
+      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], wabTeams: [], conferences: [], history: [] };
+      const RPI_TEAMS = DATA.teams || [];
+      const WAB_TEAMS = (DATA.wabTeams && DATA.wabTeams.length) ? DATA.wabTeams : [];
+      const RPI_MAP = new Map(RPI_TEAMS.map(t => [t.team, t]));
+      const WAB_MAP = new Map(WAB_TEAMS.map(t => [t.team, t]));
       const REGIONS = ["East", "South", "West", "Midwest"];
       const R64_SEED_PAIRS = [
         [1, 16], [8, 9], [5, 12], [4, 13],
@@ -1350,9 +1401,11 @@
       ];
       const STORAGE_KEY_PICKS = "ncaa76_picks_v1_" + (DATA.season || "2027");
       const STORAGE_KEY_MODE = "ncaa76_mode_v1";
+      const STORAGE_KEY_METRIC = "ncaa76_metric_v1";
       const STORAGE_KEY_THEME = "ncaa76_theme_v1";
 
       let state = {
+        metric: (localStorage.getItem(STORAGE_KEY_METRIC) === "wab" && WAB_TEAMS.length) ? "wab" : "rpi",
         mode: localStorage.getItem(STORAGE_KEY_MODE) || "autobids",
         regionFilter: "ALL",
         picks: {},
@@ -1365,10 +1418,25 @@
 
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_PICKS) || "{}");
-        if (saved && typeof saved === "object") state.picks = saved;
+        if (saved && typeof saved === "object") {
+          // Migrate legacy autobids:/pure: keys into rpi:autobids:/rpi:pure:
+          for (const [k, v] of Object.entries(saved)) {
+            if (k.startsWith("autobids:") || k.startsWith("pure:")) state.picks[`rpi:${k}`] = v;
+            else state.picks[k] = v;
+          }
+        }
       } catch {}
 
       let bracketModel = null;
+
+      /* ----- Metric Helpers ----- */
+      function isWab() { return state.metric === "wab" && WAB_TEAMS.length > 0; }
+      function activeTeams() { return isWab() ? WAB_TEAMS : RPI_TEAMS; }
+      function activeTeamMap() { return isWab() ? WAB_MAP : RPI_MAP; }
+      function metricLabel() { return isWab() ? "WAB" : "RPI"; }
+      function metricValStr(t) { return isWab() ? (t.wabStr ?? "–") : (t.rpiStr ?? "–"); }
+      function metricValNum(t) { return isWab() ? (t.wab ?? -999) : (t.rpi ?? 0); }
+      function pickPrefix() { return `${state.metric}:${state.mode}:`; }
 
       /* ----- Utilities ----- */
       function esc(str) {
@@ -1394,6 +1462,7 @@
 
       /* ----- 76-Team Bracket Seeding Engine ----- */
       function buildBracket(mode) {
+        const TEAMS = activeTeams();
         const autoBidNames = new Set();
         const autoBids = [];
         const confsSeen = new Set();
@@ -1449,8 +1518,8 @@
                 id: `PI-${seedLine}-${i + 1}`,
                 high,
                 low,
-                label: `RPI #${high.rank} vs #${low.rank}`,
-                kind: "Pure RPI",
+                label: `${metricLabel()} #${high.rank} vs #${low.rank}`,
+                kind: `Pure ${metricLabel()}`,
                 highAuto: autoBidNames.has(high.team),
                 lowAuto: autoBidNames.has(low.team),
               });
@@ -1606,7 +1675,7 @@
 
       /* ----- Pick Resolution ----- */
       function pickKey(id) {
-        return `${state.mode}:${id}`;
+        return `${pickPrefix()}${id}`;
       }
 
       function getPick(id) {
@@ -1690,7 +1759,7 @@
       }
 
       function pruneDownstreamPicks() {
-        const prefix = `${state.mode}:`;
+        const prefix = pickPrefix();
         // Iterate multiple times so cascading invalid picks get cleaned
         for (let pass = 0; pass < 7; pass++) {
           let changed = false;
@@ -1710,7 +1779,7 @@
       }
 
       function countPicks() {
-        const prefix = `${state.mode}:`;
+        const prefix = pickPrefix();
         return Object.keys(state.picks).filter(k => k.startsWith(prefix)).length;
       }
 
@@ -1736,7 +1805,7 @@
       }
 
       function resetPicks() {
-        const prefix = `${state.mode}:`;
+        const prefix = pickPrefix();
         for (const k of Object.keys(state.picks)) {
           if (k.startsWith(prefix)) delete state.picks[k];
         }
@@ -1773,7 +1842,7 @@
             <button type="button" class="slot ${cls}" data-pick-game="${esc(gameId)}" data-pick-team="${esc(entry.team.team)}" title="Advance ${esc(entry.team.team)}">
               <span class="slot-seed">${entry.seed}</span>
               <span class="slot-name">${esc(entry.team.team)}${formatTeamTags(entry.team, entry.meta)}</span>
-              <span class="slot-rpi">${esc(entry.team.rpiStr)}</span>
+              <span class="slot-rpi">${esc(metricValStr(entry.team))}</span>
             </button>
             <button type="button" class="slot-info" data-info-team="${esc(entry.team.team)}" aria-label="Scouting report for ${esc(entry.team.team)}">i</button>
           </div>
@@ -1791,6 +1860,8 @@
       }
 
       function renderSummary() {
+        const TEAMS = activeTeams();
+        const ml = metricLabel();
         const bm = bracketModel;
         const topSeeds = [1, 2, 3, 4].map(i => bm.regionSlots[REGIONS[i - 1]][1]?.team?.team).filter(Boolean);
         const lastBye = bm.lastByes[bm.lastByes.length - 1];
@@ -1800,14 +1871,14 @@
 
         document.getElementById("summary-strip").innerHTML = `
           <div class="kpi-card">
-            <div class="kpi-label">No. 1 Seeds</div>
+            <div class="kpi-label">No. 1 Seeds (${ml})</div>
             <div class="kpi-value" style="font-size:14px; line-height:1.35;">${topSeeds.map(esc).join(" &bull; ")}</div>
-            <div class="kpi-sub">Overall #1: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0]?.rpiStr || "")})</div>
+            <div class="kpi-sub">Overall #1: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0] ? metricValStr(TEAMS[0]) : "")})</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Field Breakdown</div>
             <div class="kpi-value tabular">76 Teams</div>
-            <div class="kpi-sub">${bm.mode === "autobids" ? `${autoBidCount} Auto-Bids + ${76 - autoBidCount} At-Large` : "Pure Top 76 by RPI"} &bull; 52 Byes + 24 Play-In</div>
+            <div class="kpi-sub">${bm.mode === "autobids" ? `${autoBidCount} Auto-Bids + ${76 - autoBidCount} At-Large` : `Pure Top 76 by ${ml}`} &bull; 52 Byes + 24 Play-In</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-label">Cut Line</div>
@@ -1823,6 +1894,7 @@
       }
 
       function renderRegions() {
+        const ml = metricLabel();
         const filter = state.regionFilter;
         document.getElementById("final-four-section").hidden = !(filter === "ALL" || filter === "FF");
 
@@ -1862,7 +1934,7 @@
             <section class="bracket-region" id="region-${r}" aria-label="${r} Region">
               <div class="region-header">
                 <h2>${r} Region</h2>
-                <span class="card-sub">Top Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")} (${esc(bracketModel.regionSlots[r][1]?.team?.rpiStr || "")})</span>
+                <span class="card-sub">Top Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")} (${ml} ${esc(bracketModel.regionSlots[r][1]?.team ? metricValStr(bracketModel.regionSlots[r][1].team) : "")})</span>
               </div>
               <div class="region-scroll">
                 <div class="region-tree">
@@ -1888,7 +1960,7 @@
                       <div class="region-champ-box">
                         <div class="label">${r} Winner</div>
                         <div class="name">${champ ? `${champ.seed} ${esc(champ.team.team)}` : "TBD"}</div>
-                        <div class="meta">${champ ? `RPI ${esc(champ.team.rpiStr)} &bull; ${esc(champ.team.record)}` : "Pick Elite Eight"}</div>
+                        <div class="meta">${champ ? `${ml} ${esc(metricValStr(champ.team))} &bull; ${esc(champ.team.record)}` : "Pick Elite Eight"}</div>
                       </div>
                     </div>
                   </div>
@@ -1911,7 +1983,7 @@
             <div class="champ-banner">
               <div class="kicker">2027 National Champion</div>
               <div class="winner">${champ ? `#${champ.seed} ${esc(champ.team.team)}` : "Pick Your Champion"}</div>
-              <div class="meta">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; RPI ${esc(champ.team.rpiStr)}` : "Advance winners from the Final Four"}</div>
+              <div class="meta">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; ${ml} ${esc(metricValStr(champ.team))}` : "Advance winners from the Final Four"}</div>
             </div>
           </div>
           <div>
@@ -1922,10 +1994,11 @@
       }
 
       function renderPlayInDetailTab() {
+        const ml = metricLabel();
         const bm = bracketModel;
         document.getElementById("playin-tab-desc").textContent = bm.mode === "autobids"
-          ? "Official 2027 Opening Round (First Twelve): 6 Auto-Bid games (#15 & #16 seeds) + 6 At-Large games (#11 & #12 seeds). Click either team to advance."
-          : "All 12 Opening Round games in Pure Top 76 RPI mode (seeds 14, 15, and 16).";
+          ? `Official 2027 Opening Round (First Twelve — ${ml} seeded): 6 Auto-Bid games (#15 & #16 seeds) + 6 At-Large games (#11 & #12 seeds). Click either team to advance.`
+          : `All 12 Opening Round games in Pure Top 76 ${ml} mode (seeds 14, 15, and 16).`;
 
         const renderTeamBlock = (piId, t) => {
           const picked = getPick(piId) === t.team;
@@ -1936,10 +2009,10 @@
                 <div class="pi-team-sub">${esc(t.conference)}${t.confRecord ? ` (${esc(t.confRecord)})` : ""} &bull; ${esc(t.record)}</div>
                 <div class="pi-stats">
                   <span>RPI <strong>${esc(t.rpiStr)}</strong></span>
+                  <span>WAB <strong>${esc(t.wabStr ?? "–")}</strong></span>
                   <span>SOS <strong>${t.sos ?? "&ndash;"}</strong></span>
-                  <span>Q1 <strong>${esc(t.q1 || "&ndash;")}</strong></span>
-                  <span>Q2 <strong>${esc(t.q2 || "&ndash;")}</strong></span>
-                  <span>Road <strong>${esc(t.road || "&ndash;")}</strong></span>
+                  <span>Q1 <strong>${esc(t.q1 || "–")}</strong></span>
+                  <span>Q2 <strong>${esc(t.q2 || "–")}</strong></span>
                 </div>
               </div>
               <button type="button" class="btn" data-info-team="${esc(t.team)}" style="padding:4px 8px;">Details</button>
@@ -1960,6 +2033,8 @@
       }
 
       function renderBubbleTab() {
+        const TEAMS = activeTeams();
+        const ml = metricLabel();
         const bm = bracketModel;
         const makeCard = (title, sub, list, badgeCls, badgeFn) => `
           <section class="card">
@@ -1974,10 +2049,10 @@
                 <li>
                   <div style="min-width:0;">
                     <button type="button" class="team-btn" data-info-team="${esc(t.team)}"><span class="tabular" style="color:var(--muted); margin-right:5px;">#${t.rank}</span>${esc(t.team)}</button>
-                    <div class="card-sub">${esc(t.conference)} &bull; ${esc(t.record)} &bull; Q1 ${esc(t.q1 || "&ndash;")}</div>
+                    <div class="card-sub">${esc(t.conference)} &bull; ${esc(t.record)} &bull; Q1 ${esc(t.q1 || "–")}</div>
                   </div>
                   <div style="display:flex; align-items:center; gap:6px; flex:none;">
-                    <span class="mono" style="font-size:12px;">${esc(t.rpiStr)}</span>
+                    <span class="mono" style="font-size:12px;">${esc(metricValStr(t))}</span>
                     <span class="status-pill ${badgeCls}">${esc(badgeFn(t, i))}</span>
                   </div>
                 </li>
@@ -1990,9 +2065,10 @@
         const piAQ = bm.playInTeams.filter(t => bm.autoBidNames.has(t.team));
         const risers = [...TEAMS].filter(t => t.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 10);
         const fallers = [...TEAMS].filter(t => t.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 10);
+        const moverSub = isWab() ? (DATA.wabDiff?.hasPrevious ? `Rank change vs ${DATA.wabDiff.previousDate}` : "Tracking starts tomorrow at 9 AM ET") : (DATA.deltaNote || "Top rank gainers");
 
         document.getElementById("bubble-mount").innerHTML =
-          makeCard("Last 12 Byes", "Final teams avoiding Opening Round", bm.lastByes, "st-bye", () => "Bye") +
+          makeCard("Last 12 Byes", `Final teams avoiding Opening Round (${ml})`, bm.lastByes, "st-bye", () => "Bye") +
           makeCard("Last 12 At-Large (Play-In)", "6 Opening Round games (#11 & #12 seeds)", bm.mode === "autobids" ? piAL : bm.playInTeams.slice(0, 12), "st-pi", t => {
             const m = bm.metaByTeam.get(t.team);
             return m ? `${m.region[0]} #${m.seed}` : "PI";
@@ -2003,11 +2079,13 @@
           }) +
           makeCard("First 8 Out", "First teams outside the 76-team cut", bm.bubbleOut.slice(0, 8), "st-bubble", (t, i) => `Out #${i + 1}`) +
           makeCard("Next 8 Out", "Deep bubble contenders", bm.bubbleOut.slice(8, 16), "st-out", (t, i) => `Out #${i + 9}`) +
-          makeCard("Biggest RPI Risers", DATA.deltaNote || "Top rank gainers", risers, "st-aq", t => `+${t.delta}`) +
-          makeCard("Biggest RPI Fallers", DATA.deltaNote || "Largest rank drops", fallers, "st-pi", t => `${t.delta}`);
+          (risers.length ? makeCard(`Biggest ${ml} Risers`, moverSub, risers, "st-aq", t => `+${t.delta}`) : "") +
+          (fallers.length ? makeCard(`Biggest ${ml} Fallers`, moverSub, fallers, "st-pi", t => `${t.delta}`) : "");
       }
 
       function renderRankingsTab() {
+        const TEAMS = activeTeams();
+        const ml = metricLabel();
         const bm = bracketModel;
         const q = state.search.trim().toLowerCase();
         const cf = state.confFilter;
@@ -2029,16 +2107,15 @@
         const dir = state.sortDir === "asc" ? 1 : -1;
         rows.sort((a, b) => {
           const k = state.sortKey;
-          if (k === "sos") {
-            return ((a.sos ?? 999) - (b.sos ?? 999)) * dir;
-          }
+          if (k === "sos") return ((a.sos ?? 999) - (b.sos ?? 999)) * dir;
+          if (k === "wab") return ((a.wab ?? -999) - (b.wab ?? -999)) * dir;
           const va = a[k] ?? "";
           const vb = b[k] ?? "";
           if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
           return String(va).localeCompare(String(vb)) * dir;
         });
 
-        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams`;
+        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams (ordered by ${ml})`;
 
         const tbody = document.getElementById("rpi-tbody");
         tbody.innerHTML = rows.map(t => {
@@ -2062,11 +2139,12 @@
               <td>${esc(t.conference)}</td>
               <td class="ctr tabular">${esc(t.record)}</td>
               <td class="num mono">${esc(t.rpiStr)}</td>
+              <td class="num mono">${esc(t.wabStr ?? "–")}</td>
               <td class="num tabular">${t.sos ?? "&ndash;"}</td>
-              <td class="ctr tabular">${esc(t.q1 || "&ndash;")}</td>
-              <td class="ctr tabular">${esc(t.q2 || "&ndash;")}</td>
-              <td class="ctr tabular">${esc(t.q3 || "&ndash;")}</td>
-              <td class="ctr tabular">${esc(t.q4 || "&ndash;")}</td>
+              <td class="ctr tabular">${esc(t.q1 || "–")}</td>
+              <td class="ctr tabular">${esc(t.q2 || "–")}</td>
+              <td class="ctr tabular">${esc(t.q3 || "–")}</td>
+              <td class="ctr tabular">${esc(t.q4 || "–")}</td>
               <td class="ctr">${statusHtml}</td>
             </tr>
           `;
@@ -2074,6 +2152,7 @@
       }
 
       function renderConferencesTab() {
+        const ml = metricLabel();
         const bm = bracketModel;
         const map = new Map();
         for (const t of bm.fieldTeams) {
@@ -2083,11 +2162,12 @@
           entry.teams.push(t);
           if (bm.autoBidNames.has(t.team)) entry.auto = t;
         }
-        const rows = [...map.values()].sort((a, b) => b.teams.length - a.teams.length || (b.teams[0].rpi - a.teams[0].rpi));
+        const rows = [...map.values()].sort((a, b) => b.teams.length - a.teams.length || (metricValNum(b.teams[0]) - metricValNum(a.teams[0])));
         const maxBids = Math.max(...rows.map(r => r.teams.length), 1);
 
         document.getElementById("conf-mount").innerHTML = rows.map(r => {
-          const avgRpi = (r.teams.reduce((s, t) => s + t.rpi, 0) / r.teams.length).toFixed(4);
+          const avgRaw = r.teams.reduce((s, t) => s + metricValNum(t), 0) / r.teams.length;
+          const avgStr = isWab() ? (avgRaw > 0 ? `+${avgRaw.toFixed(2)}` : avgRaw.toFixed(2)) : avgRaw.toFixed(4);
           const pct = Math.round((r.teams.length / maxBids) * 100);
           return `
             <div class="conf-row">
@@ -2095,7 +2175,7 @@
               <span class="tabular"><strong>${r.teams.length}</strong> ${r.teams.length === 1 ? "bid" : "bids"}</span>
               <div>
                 <div class="conf-bar-track"><div class="conf-bar-fill" style="width:${pct}%"></div></div>
-                <div class="card-sub" style="margin-top:3px;">Avg RPI ${avgRpi} &bull; ${r.teams.slice(0, 6).map(t => esc(t.team)).join(", ")}${r.teams.length > 6 ? `&hellip;` : ""}</div>
+                <div class="card-sub" style="margin-top:3px;">Avg ${ml} ${avgStr} &bull; ${r.teams.slice(0, 6).map(t => esc(t.team)).join(", ")}${r.teams.length > 6 ? `&hellip;` : ""}</div>
               </div>
               <div class="conf-auto card-sub">AQ: ${r.auto ? `<strong>${esc(r.auto.team)}</strong> (#${r.auto.rank})` : "&ndash;"}</div>
             </div>
@@ -2104,13 +2184,14 @@
       }
 
       function renderHistoryTab() {
+        const ml = metricLabel();
         const hist = DATA.history || [];
-        const diff = DATA.diff || {};
+        const diff = isWab() ? (DATA.wabDiff || {}) : (DATA.diff || {});
         const diffHtml = diff.hasPrevious
           ? `
             <div class="summary-strip">
               <div class="kpi-card">
-                <div class="kpi-label">Compared To</div>
+                <div class="kpi-label">${ml} Compared To</div>
                 <div class="kpi-value">${esc(diff.previousDate)}</div>
               </div>
               <div class="kpi-card">
@@ -2122,19 +2203,19 @@
                 <div class="kpi-value" style="font-size:14px;">${diff.exitedField.length ? diff.exitedField.map(esc).join(", ") : "No changes"}</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-label">Biggest Mover</div>
+                <div class="kpi-label">Biggest ${ml} Mover</div>
                 <div class="kpi-value" style="font-size:14px;">${diff.biggestRiser ? `${esc(diff.biggestRiser.team)} (+${diff.biggestRiser.change})` : "&ndash;"}</div>
               </div>
             </div>
           `
-          : `<div class="kpi-card"><div class="kpi-label">Baseline Snapshot Recorded</div><div class="kpi-sub">Today (${esc(DATA.dateET)}) is the first snapshot. Tomorrow's 9:00 AM ET refresh will automatically compute day-over-day entries, drops, and rank jumps.</div></div>`;
+          : `<div class="kpi-card"><div class="kpi-label">${ml} Baseline Snapshot Recorded</div><div class="kpi-sub">Today (${esc(DATA.dateET)}) is the first ${ml} snapshot. Tomorrow's 9:00 AM ET refresh will automatically compute day-over-day entries, drops, and rank jumps.</div></div>`;
 
         document.getElementById("history-mount").innerHTML = `
           ${diffHtml}
           <section class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Recorded Daily Snapshots</h2>
+                <h2 class="card-title">Recorded Daily Snapshots (RPI &amp; WAB)</h2>
                 <div class="card-sub">Schedule: Daily at 9:00 AM ET (<code>America/New_York</code>) via <code>scripts/update_rpi.py</code></div>
               </div>
             </div>
@@ -2144,9 +2225,10 @@
                   <tr>
                     <th>Date (ET)</th>
                     <th>Captured At</th>
-                    <th class="num">D1 Teams</th>
-                    <th>#1 Overall RPI</th>
-                    <th class="num">RPI Value</th>
+                    <th>#1 RPI</th>
+                    <th class="num">RPI</th>
+                    <th>#1 WAB</th>
+                    <th class="num">WAB</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2154,9 +2236,10 @@
                     <tr>
                       <td class="mono">${esc(h.dateET)}</td>
                       <td>${esc(h.updatedAtDisplay)}</td>
-                      <td class="num tabular">${h.teamCount}</td>
                       <td><strong>${esc(h.topTeam)}</strong></td>
                       <td class="num mono">${esc(h.topRpi)}</td>
+                      <td><strong>${esc(h.wabTopTeam || "–")}</strong></td>
+                      <td class="num mono">${esc(h.wabTopScore || "–")}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -2167,32 +2250,34 @@
       }
 
       function renderTeamDialog(teamName) {
-        const t = TEAM_BY_NAME.get(teamName);
+        const t = activeTeamMap().get(teamName) || RPI_MAP.get(teamName);
         if (!t) return;
+        const rpiT = RPI_MAP.get(teamName);
+        const wabT = WAB_MAP.get(teamName);
         const m = bracketModel.metaByTeam.get(teamName);
-        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team}`;
+        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team} (${metricLabel()})`;
         document.getElementById("dlg-sub").textContent = `${t.conference}${t.confRecord ? ` (${t.confRecord})` : ""} • Record: ${t.record}${m ? ` • Projected ${m.region} #${m.seed}${m.isPlayIn ? " (Play-In)" : ""}${m.isAutoBid ? " [AQ]" : ""}` : " • Outside 76-Team Field"}`;
 
         document.getElementById("dlg-body").innerHTML = `
           <div class="dlg-grid">
-            <div class="dlg-stat"><div class="k">RPI Value</div><div class="v mono">${esc(t.rpiStr)}</div></div>
-            <div class="dlg-stat"><div class="k">RPI Delta</div><div class="v">${deltaHtml(t.delta)}</div></div>
+            <div class="dlg-stat"><div class="k">RPI</div><div class="v mono">${rpiT ? `#${rpiT.rank} ${esc(rpiT.rpiStr)}` : "&ndash;"}</div></div>
+            <div class="dlg-stat"><div class="k">WAB</div><div class="v mono">${wabT ? `#${wabT.rank} ${esc(wabT.wabStr)}` : "&ndash;"}</div></div>
             <div class="dlg-stat"><div class="k">SOS Rank</div><div class="v">${t.sos ?? "&ndash;"}</div></div>
-            <div class="dlg-stat"><div class="k">NC Record</div><div class="v">${esc(t.ncRecord || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">NC Record</div><div class="v">${esc(t.ncRecord || "–")}</div></div>
           </div>
           <div class="dlg-grid">
-            <div class="dlg-stat"><div class="k">Quad 1</div><div class="v">${esc(t.q1 || "&ndash;")}</div></div>
-            <div class="dlg-stat"><div class="k">Quad 2</div><div class="v">${esc(t.q2 || "&ndash;")}</div></div>
-            <div class="dlg-stat"><div class="k">Quad 3</div><div class="v">${esc(t.q3 || "&ndash;")}</div></div>
-            <div class="dlg-stat"><div class="k">Quad 4</div><div class="v">${esc(t.q4 || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 1</div><div class="v">${esc(t.q1 || "–")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 2</div><div class="v">${esc(t.q2 || "–")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 3</div><div class="v">${esc(t.q3 || "–")}</div></div>
+            <div class="dlg-stat"><div class="k">Quad 4</div><div class="v">${esc(t.q4 || "–")}</div></div>
           </div>
           <div class="dlg-grid">
-            <div class="dlg-stat"><div class="k">Home</div><div class="v">${esc(t.home || "&ndash;")}</div></div>
-            <div class="dlg-stat"><div class="k">Road</div><div class="v">${esc(t.road || "&ndash;")}</div></div>
-            <div class="dlg-stat"><div class="k">Neutral</div><div class="v">${esc(t.neutral || "&ndash;")}</div></div>
+            <div class="dlg-stat"><div class="k">Home</div><div class="v">${esc(t.home || "–")}</div></div>
+            <div class="dlg-stat"><div class="k">Road</div><div class="v">${esc(t.road || "–")}</div></div>
+            <div class="dlg-stat"><div class="k">Neutral</div><div class="v">${esc(t.neutral || "–")}</div></div>
             <div class="dlg-stat"><div class="k">NC SOS</div><div class="v">${t.ncSos ?? "&ndash;"}</div></div>
           </div>
-          ${m && m.opponent ? `<div class="kpi-card" style="background:var(--court-bg); border-color:var(--court);"><div class="kpi-label" style="color:var(--court);">Opening Round Opponent</div><div class="kpi-value" style="font-size:15px;">#${m.opponent.rank} ${esc(m.opponent.team)} (${esc(m.opponent.record)}, RPI ${esc(m.opponent.rpiStr)})</div></div>` : ""}
+          ${m && m.opponent ? `<div class="kpi-card" style="background:var(--court-bg); border-color:var(--court);"><div class="kpi-label" style="color:var(--court);">Opening Round Opponent</div><div class="kpi-value" style="font-size:15px;">#${m.opponent.rank} ${esc(m.opponent.team)} (${esc(m.opponent.record)}, ${metricLabel()} ${esc(metricValStr(m.opponent))})</div></div>` : ""}
         `;
 
         const link = document.getElementById("dlg-wn-link");
@@ -2201,17 +2286,32 @@
       }
 
       function renderAll() {
+        const ml = metricLabel();
         bracketModel = buildBracket(state.mode);
         pruneDownstreamPicks();
 
+        const rpiBtn = document.getElementById("metric-rpi");
+        const wabBtn = document.getElementById("metric-wab");
+        rpiBtn.setAttribute("aria-pressed", String(!isWab()));
+        wabBtn.setAttribute("aria-pressed", String(isWab()));
+        wabBtn.disabled = WAB_TEAMS.length === 0;
+
+        document.getElementById("mode-pure").textContent = `Pure Top 76 ${ml}`;
+        document.getElementById("btn-autopick").textContent = `Auto-Pick by ${ml}`;
+        document.getElementById("tab-rankings").innerHTML = `All ${ml}<span class="tab-badge">${activeTeams().length}</span>`;
+        document.getElementById("rankings-title").textContent = `All Division I ${ml} Rankings`;
+        document.getElementById("masthead-sub").textContent = isWab()
+          ? "Seeded from NCAA.com WAB (Wins Above Bubble) rankings • Automatically updated daily at 9:00 AM ET"
+          : "Seeded from WarrenNolan.com D1 RPI rankings • Automatically updated daily at 9:00 AM ET";
+
         document.getElementById("mode-autobids").setAttribute("aria-pressed", String(state.mode === "autobids"));
         document.getElementById("mode-pure").setAttribute("aria-pressed", String(state.mode === "pure"));
-        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked`;
+        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked (${ml})`;
 
         document.getElementById("updated-text").textContent = `Updated ${DATA.updatedAtDisplay || "Live"}`;
-        document.getElementById("delta-chip").textContent = DATA.deltaNote
-          ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ")
-          : "Live D1 RPI";
+        document.getElementById("delta-chip").textContent = isWab()
+          ? (DATA.wabThrough || "NCAA.com Official WAB")
+          : (DATA.deltaNote ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ") : "Live D1 RPI");
 
         renderSummary();
         renderRegions();
@@ -2285,6 +2385,15 @@
       });
 
       document.addEventListener("click", e => {
+        const metricBtn = e.target.closest("[data-metric]");
+        if (metricBtn && !metricBtn.disabled) {
+          state.metric = metricBtn.getAttribute("data-metric");
+          localStorage.setItem(STORAGE_KEY_METRIC, state.metric);
+          state.sortKey = "rank";
+          state.sortDir = "asc";
+          renderAll();
+          return;
+        }
         const gotoBtn = e.target.closest("[data-goto-tab]");
         if (gotoBtn) {
           const t = document.getElementById(gotoBtn.getAttribute("data-goto-tab"));
@@ -2365,7 +2474,7 @@
             state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
           } else {
             state.sortKey = k;
-            state.sortDir = (k === "rpi" || k === "delta") ? "desc" : "asc";
+            state.sortDir = (k === "rpi" || k === "wab" || k === "delta") ? "desc" : "asc";
           }
           document.querySelectorAll("#rpi-table thead th[data-sort]").forEach(h => {
             h.removeAttribute("aria-sort");

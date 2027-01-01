@@ -199,7 +199,7 @@
         <div>
           <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">Live D1 Men's Basketball Projection</div>
           <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight m-0 mt-0.5">2027 NCAA 76-Team Bracketology</h1>
-          <p class="text-xs text-[var(--muted-foreground)] m-0 mt-1">WarrenNolan.com D1 RPI rankings &bull; Auto-refreshed daily at 9:00 AM ET</p>
+          <p id="masthead-sub" class="text-xs text-[var(--muted-foreground)] m-0 mt-1">WarrenNolan.com D1 RPI rankings &bull; Auto-refreshed daily at 9:00 AM ET</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--card-border)]">
@@ -208,6 +208,11 @@
           </span>
           <span class="px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--card-border)] text-[var(--muted-foreground)]" id="delta-chip">Delta</span>
         </div>
+      </div>
+
+      <div class="flex gap-1.5 pt-2 border-t border-[var(--card-border)] overflow-x-auto" role="group" aria-label="Ranking metric">
+        <button type="button" id="metric-rpi" data-metric="rpi" aria-pressed="true" class="px-3.5 py-2 rounded-t-lg text-xs font-bold border border-b-0 cursor-pointer whitespace-nowrap">RPI Bracket <span class="font-normal opacity-80">WarrenNolan.com</span></button>
+        <button type="button" id="metric-wab" data-metric="wab" aria-pressed="false" class="px-3.5 py-2 rounded-t-lg text-xs font-bold border border-b-0 cursor-pointer whitespace-nowrap">WAB Bracket <span class="font-normal opacity-80">NCAA.com</span></button>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--card-border)]">
@@ -284,7 +289,7 @@
       <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
         <div class="px-4 py-3 border-b border-[var(--card-border)] flex flex-wrap justify-between items-center gap-2">
           <div>
-            <h2 class="text-sm font-bold m-0">All Division I RPI Rankings</h2>
+            <h2 class="text-sm font-bold m-0" id="rankings-title">All Division I RPI Rankings</h2>
             <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5" id="rankings-count">365 teams</p>
           </div>
         </div>
@@ -311,6 +316,7 @@
                 <th data-sort="conference">Conference</th>
                 <th class="ctr" data-sort="record">Record</th>
                 <th class="num" data-sort="rpi">RPI</th>
+                <th class="num" data-sort="wab">WAB</th>
                 <th class="num" data-sort="sos">SOS</th>
                 <th class="ctr">Q1</th>
                 <th class="ctr">Q2</th>
@@ -364,18 +370,29 @@
   <script>
     (() => {
       "use strict";
-      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], conferences: [], history: [] };
-      const TEAMS = DATA.teams || [];
-      const TEAM_BY_NAME = new Map(TEAMS.map(t => [t.team, t]));
+      const DATA = window.__NCAA_RPI_DATA__ || { teams: [], wabTeams: [], conferences: [], history: [] };
+      const RPI_TEAMS = DATA.teams || [];
+      const WAB_TEAMS = (DATA.wabTeams && DATA.wabTeams.length) ? DATA.wabTeams : [];
+      const RPI_MAP = new Map(RPI_TEAMS.map(t => [t.team, t]));
+      const WAB_MAP = new Map(WAB_TEAMS.map(t => [t.team, t]));
       const REGIONS = ["East", "South", "West", "Midwest"];
       const R64_SEED_PAIRS = [[1,16],[8,9],[5,12],[4,13],[6,11],[3,14],[7,10],[2,15]];
       const STORAGE_KEY_PICKS = "ncaa76_art_picks_v1_" + (DATA.season || "2027");
       const STORAGE_KEY_MODE = "ncaa76_art_mode_v1";
+      const STORAGE_KEY_METRIC = "ncaa76_art_metric_v1";
 
       let state = {
+        metric: (() => { try { return (localStorage.getItem(STORAGE_KEY_METRIC) === "wab" && WAB_TEAMS.length) ? "wab" : "rpi"; } catch { return "rpi"; } })(),
         mode: (() => { try { return localStorage.getItem(STORAGE_KEY_MODE) || "autobids"; } catch { return "autobids"; } })(),
         regionFilter: "ALL",
-        picks: (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PICKS) || "{}") || {}; } catch { return {}; } })(),
+        picks: (() => {
+          try {
+            const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_PICKS) || "{}") || {};
+            const out = {};
+            for (const [k, v] of Object.entries(raw)) out[(k.startsWith("autobids:") || k.startsWith("pure:")) ? `rpi:${k}` : k] = v;
+            return out;
+          } catch { return {}; }
+        })(),
         sortKey: "rank",
         sortDir: "asc",
         search: "",
@@ -383,6 +400,14 @@
         statusFilter: "all",
       };
       let bracketModel = null;
+
+      const isWab = () => state.metric === "wab" && WAB_TEAMS.length > 0;
+      const activeTeams = () => isWab() ? WAB_TEAMS : RPI_TEAMS;
+      const activeTeamMap = () => isWab() ? WAB_MAP : RPI_MAP;
+      const ml = () => isWab() ? "WAB" : "RPI";
+      const mvStr = t => isWab() ? (t.wabStr ?? "–") : (t.rpiStr ?? "–");
+      const mvNum = t => isWab() ? (t.wab ?? -999) : (t.rpi ?? 0);
+      const pPrefix = () => `${state.metric}:${state.mode}:`;
 
       const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
       const deltaBadge = v => {
@@ -398,6 +423,7 @@
       };
 
       function buildBracket(mode) {
+        const TEAMS = activeTeams();
         const autoBidNames = new Set();
         const autoBids = [];
         const seen = new Set();
@@ -494,7 +520,7 @@
         return { mode, autoBids, autoBidNames, fieldTeams, byeTeams, playInTeams, lastByes, bubbleOut, bubbleSet:new Set(bubbleOut.map(t=>t.team)), regionSlots, playIns, metaByTeam };
       }
 
-      const pk = id => `${state.mode}:${id}`;
+      const pk = id => `${pPrefix()}${id}`;
       const getPick = id => state.picks[pk(id)] || null;
       const savePicks = () => { try { localStorage.setItem(STORAGE_KEY_PICKS, JSON.stringify(state.picks)); } catch {} };
       const slotEntry = (team, seed, region) => team ? { team, seed, region, meta: bracketModel.metaByTeam.get(team.team) } : null;
@@ -531,7 +557,7 @@
         return (a && a.team.team === nm) ? a : (b && b.team.team === nm) ? b : null;
       }
       function prunePicks() {
-        const pref = `${state.mode}:`;
+        const pref = pPrefix();
         for (let pass = 0; pass < 7; pass++) {
           let ch = false;
           for (const k of Object.keys(state.picks)) {
@@ -543,7 +569,7 @@
           if (!ch) break;
         }
       }
-      const countPicks = () => Object.keys(state.picks).filter(k => k.startsWith(`${state.mode}:`)).length;
+      const countPicks = () => Object.keys(state.picks).filter(k => k.startsWith(pPrefix())).length;
 
       function setPick(id, nm) {
         const k = pk(id);
@@ -559,7 +585,7 @@
         savePicks(); renderAll();
       }
       function resetPicks() {
-        const pref = `${state.mode}:`;
+        const pref = pPrefix();
         Object.keys(state.picks).forEach(k => { if (k.startsWith(pref)) delete state.picks[k]; });
         savePicks(); renderAll();
       }
@@ -585,7 +611,7 @@
           <button type="button" class="slot-btn" data-pick-game="${esc(gameId)}" data-pick-team="${esc(entry.team.team)}">
             <span class="w-4 flex-none text-right font-bold text-[var(--muted-foreground)] tabular">${entry.seed}</span>
             <span class="flex-1 min-w-0 truncate ${picked ? "font-bold" : ""}">${esc(entry.team.team)}${tagHtml(entry.meta)}</span>
-            <span class="flex-none text-[var(--muted-foreground)] mono">${esc(entry.team.rpiStr)}</span>
+            <span class="flex-none text-[var(--muted-foreground)] mono">${esc(mvStr(entry.team))}</span>
           </button>
           <button type="button" class="slot-info" data-info-team="${esc(entry.team.team)}" aria-label="Details for ${esc(entry.team.team)}">i</button>
         </div>`;
@@ -593,6 +619,7 @@
       const gameBox = (id, pa, pb, c=false) => { const [a,b] = resolveParticipants(id); return `<div class="game-box">${slotRow(id,a,pa,c)}${slotRow(id,b,pb,c)}</div>`; };
 
       function renderSummary() {
+        const TEAMS = activeTeams();
         const bm = bracketModel;
         const ones = REGIONS.map(r => bm.regionSlots[r][1]?.team?.team).filter(Boolean);
         const firstOut = bm.bubbleOut[0];
@@ -600,14 +627,14 @@
         const lastBye = bm.lastByes[bm.lastByes.length - 1];
         document.getElementById("summary-strip").innerHTML = `
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
-            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">No. 1 Seeds</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">No. 1 Seeds (${ml()})</div>
             <div class="text-sm font-extrabold mt-1 leading-snug">${ones.map(esc).join(" &bull; ")}</div>
-            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">#1 Overall: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0]?.rpiStr || "")})</div>
+            <div class="text-xs text-[var(--muted-foreground)] mt-0.5">#1 Overall: ${esc(TEAMS[0]?.team || "")} (${esc(TEAMS[0] ? mvStr(TEAMS[0]) : "")})</div>
           </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
             <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Field Size</div>
             <div class="text-lg font-extrabold mt-0.5 tabular">76 Teams</div>
-            <div class="text-xs text-[var(--muted-foreground)]">${bm.mode==="autobids" ? `${bm.autoBids.length} AQ + ${76-bm.autoBids.length} At-Large` : "Pure Top 76 RPI"} &bull; 52 Byes + 24 Play-In</div>
+            <div class="text-xs text-[var(--muted-foreground)]">${bm.mode==="autobids" ? `${bm.autoBids.length} AQ + ${76-bm.autoBids.length} At-Large` : `Pure Top 76 ${ml()}`} &bull; 52 Byes + 24 Play-In</div>
           </div>
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
             <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">First Out</div>
@@ -641,7 +668,7 @@
           return `<section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
             <div class="px-4 py-2.5 border-b border-[var(--card-border)] flex justify-between items-center">
               <h2 class="text-sm font-extrabold m-0">${r} Region</h2>
-              <span class="text-xs text-[var(--muted-foreground)]">#1 Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")}</span>
+              <span class="text-xs text-[var(--muted-foreground)]">#1 Seed: ${esc(bracketModel.regionSlots[r][1]?.team?.team || "")} (${ml()} ${esc(bracketModel.regionSlots[r][1]?.team ? mvStr(bracketModel.regionSlots[r][1].team) : "")})</span>
             </div>
             <div class="overflow-x-auto p-3 pb-4">
               <div class="region-tree">
@@ -653,7 +680,7 @@
                   <div class="p-3 rounded-lg border-2 text-center" style="border-color:var(--primary); background:color-mix(in srgb, var(--primary) 12%, transparent)">
                     <div class="text-xs font-bold uppercase" style="color:var(--primary)">${r}</div>
                     <div class="text-sm font-extrabold mt-1">${ch ? `${ch.seed} ${esc(ch.team.team)}` : "TBD"}</div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${ch ? `${esc(ch.team.record)} &bull; ${esc(ch.team.rpiStr)}` : "Pick Elite Eight"}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${ch ? `${esc(ch.team.record)} &bull; ${ml()} ${esc(mvStr(ch.team))}` : "Pick Elite Eight"}</div>
                   </div>
                 </div></div>
               </div>
@@ -669,7 +696,7 @@
             <div class="p-4 rounded-xl border-2 text-center" style="border-color:var(--warning); background:color-mix(in srgb, var(--warning) 14%, transparent)">
               <div class="text-xs font-bold uppercase tracking-wider" style="color:var(--warning)">2027 Champion</div>
               <div class="text-lg font-extrabold mt-1">${champ ? `#${champ.seed} ${esc(champ.team.team)}` : "Pick Your Champion"}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; ${esc(champ.team.rpiStr)}` : "Advance teams through the Final Four"}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${champ ? `${esc(champ.team.conference)} &bull; ${esc(champ.team.record)} &bull; ${ml()} ${esc(mvStr(champ.team))}` : "Advance teams through the Final Four"}</div>
             </div>
           </div>
           <div><div class="text-xs font-bold text-center text-[var(--muted-foreground)] mb-2">Semifinal 2 &bull; West vs. Midwest</div>${gameBox("FF-2","West Champion","Midwest Champion")}</div>`;
@@ -678,15 +705,15 @@
       function renderPlayInTab() {
         const bm = bracketModel;
         document.getElementById("playin-tab-desc").textContent = bm.mode === "autobids"
-          ? "Official 2027 Opening Round (First Twelve): 6 AQ games (#15 & #16) + 6 At-Large games (#11 & #12)."
-          : "Pure Top 76 RPI Opening Round (seeds 14–16).";
+          ? `Official 2027 Opening Round (First Twelve — ${ml()} seeded): 6 AQ games (#15 & #16) + 6 At-Large games (#11 & #12).`
+          : `Pure Top 76 ${ml()} Opening Round (seeds 14–16).`;
         const row = (id, t) => {
           const picked = getPick(id) === t.team;
           return `<div class="p-3 flex justify-between items-center gap-2 cursor-pointer border-t border-[var(--card-border)]" style="${picked ? "background:color-mix(in srgb, var(--primary) 14%, transparent)" : ""}" data-pick-game="${esc(id)}" data-pick-team="${esc(t.team)}" role="button" tabindex="0">
             <div class="min-w-0">
               <div class="text-sm font-bold">#${t.rank} ${esc(t.team)} ${bm.autoBidNames.has(t.team) ? '<span class="px-1 rounded text-xs" style="color:var(--primary); background:color-mix(in srgb, var(--primary) 14%, transparent)">AQ</span>' : ""} ${picked ? "&#10003;" : ""}</div>
               <div class="text-xs text-[var(--muted-foreground)]">${esc(t.conference)} &bull; ${esc(t.record)}</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-1 mono">RPI ${esc(t.rpiStr)} &bull; SOS ${t.sos ?? "–"} &bull; Q1 ${esc(t.q1||"–")} &bull; Q2 ${esc(t.q2||"–")}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1 mono">RPI ${esc(t.rpiStr)} &bull; WAB ${esc(t.wabStr??"–")} &bull; SOS ${t.sos ?? "–"} &bull; Q1 ${esc(t.q1||"–")}</div>
             </div>
             <button type="button" class="px-2.5 py-1 rounded text-xs font-semibold bg-[var(--background)] border border-[var(--border)] cursor-pointer" data-info-team="${esc(t.team)}">Info</button>
           </div>`;
@@ -702,6 +729,7 @@
       }
 
       function renderBubbleTab() {
+        const TEAMS = activeTeams();
         const bm = bracketModel;
         const card = (title, sub, list, badgeFn, color) => `
           <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
@@ -713,7 +741,7 @@
                   <div class="text-[var(--muted-foreground)]">${esc(t.conference)} &bull; ${esc(t.record)} &bull; Q1 ${esc(t.q1||"–")}</div>
                 </div>
                 <div class="flex items-center gap-2 flex-none">
-                  <span class="mono">${esc(t.rpiStr)}</span>
+                  <span class="mono">${esc(mvStr(t))}</span>
                   <span class="px-2 py-0.5 rounded-full font-bold" style="color:${color}; background:color-mix(in srgb, ${color} 14%, transparent)">${esc(badgeFn(t,i))}</span>
                 </div>
               </li>`).join("")}
@@ -723,17 +751,19 @@
         const piAQ = bm.playInTeams.filter(t => bm.autoBidNames.has(t.team));
         const risers = [...TEAMS].filter(t=>t.delta>0).sort((a,b)=>b.delta-a.delta).slice(0,10);
         const fallers = [...TEAMS].filter(t=>t.delta<0).sort((a,b)=>a.delta-b.delta).slice(0,10);
+        const moverSub = isWab() ? (DATA.wabDiff?.hasPrevious ? `Rank change vs ${DATA.wabDiff.previousDate}` : "Tracking starts tomorrow at 9 AM ET") : (DATA.deltaNote || "Top gainers");
         document.getElementById("bubble-mount").innerHTML =
-          card("Last 12 Byes", "Final teams avoiding Opening Round", bm.lastByes, () => "Bye", "var(--primary)") +
+          card("Last 12 Byes", `Final teams avoiding Opening Round (${ml()})`, bm.lastByes, () => "Bye", "var(--primary)") +
           card("Last 12 At-Large (Play-In)", "6 Opening Round games (#11 & #12)", bm.mode==="autobids"?piAL:bm.playInTeams.slice(0,12), t => { const m=bm.metaByTeam.get(t.team); return m ? `${m.region[0]} #${m.seed}` : "PI"; }, "var(--warning)") +
           card("Bottom 12 Auto-Bids (Play-In)", "6 Opening Round games (#15 & #16)", bm.mode==="autobids"?piAQ:bm.playInTeams.slice(12,24), t => { const m=bm.metaByTeam.get(t.team); return m ? `${m.region[0]} #${m.seed}` : "AQ"; }, "var(--success)") +
           card("First 8 Out", "First teams outside the 76 cut", bm.bubbleOut.slice(0,8), (t,i) => `Out #${i+1}`, "var(--warning)") +
           card("Next 8 Out", "Deep bubble contenders", bm.bubbleOut.slice(8,16), (t,i) => `Out #${i+9}`, "var(--muted-foreground)") +
-          card("Biggest Risers", DATA.deltaNote || "Top gainers", risers, t => `+${t.delta}`, "var(--success)") +
-          card("Biggest Fallers", DATA.deltaNote || "Largest drops", fallers, t => `${t.delta}`, "var(--error)");
+          (risers.length ? card(`Biggest ${ml()} Risers`, moverSub, risers, t => `+${t.delta}`, "var(--success)") : "") +
+          (fallers.length ? card(`Biggest ${ml()} Fallers`, moverSub, fallers, t => `${t.delta}`, "var(--error)") : "");
       }
 
       function renderRankingsTab() {
+        const TEAMS = activeTeams();
         const bm = bracketModel;
         const q = state.search.trim().toLowerCase();
         const rows = TEAMS.filter(t => {
@@ -752,10 +782,11 @@
         rows.sort((a,b) => {
           const k = state.sortKey;
           if (k === "sos") return ((a.sos??999)-(b.sos??999))*dir;
+          if (k === "wab") return ((a.wab??-999)-(b.wab??-999))*dir;
           const va = a[k] ?? "", vb = b[k] ?? "";
           return (typeof va === "number" && typeof vb === "number") ? (va-vb)*dir : String(va).localeCompare(String(vb))*dir;
         });
-        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams`;
+        document.getElementById("rankings-count").textContent = `Showing ${rows.length} of ${TEAMS.length} D1 teams (ordered by ${ml()})`;
         document.getElementById("rpi-tbody").innerHTML = rows.map(t => {
           const m = bm.metaByTeam.get(t.team);
           let st = `<span class="text-xs text-[var(--muted-foreground)]">Out</span>`;
@@ -772,6 +803,7 @@
             <td class="text-[var(--muted-foreground)]">${esc(t.conference)}</td>
             <td class="ctr tabular">${esc(t.record)}</td>
             <td class="num mono">${esc(t.rpiStr)}</td>
+            <td class="num mono">${esc(t.wabStr??"–")}</td>
             <td class="num tabular">${t.sos ?? "–"}</td>
             <td class="ctr tabular">${esc(t.q1||"–")}</td>
             <td class="ctr tabular">${esc(t.q2||"–")}</td>
@@ -790,18 +822,21 @@
           if (!map.has(c)) map.set(c, { conf:c, teams:[], auto:null });
           const e = map.get(c); e.teams.push(t); if (bm.autoBidNames.has(t.team)) e.auto = t;
         });
-        const rows = [...map.values()].sort((a,b) => b.teams.length - a.teams.length || b.teams[0].rpi - a.teams[0].rpi);
+        const rows = [...map.values()].sort((a,b) => b.teams.length - a.teams.length || mvNum(b.teams[0]) - mvNum(a.teams[0]));
         const max = Math.max(...rows.map(r=>r.teams.length), 1);
-        document.getElementById("conf-mount").innerHTML = rows.map(r => `
-          <div class="px-4 py-2.5 border-t border-[var(--card-border)] first:border-t-0 grid grid-cols-[140px_60px_1fr] md:grid-cols-[160px_64px_1fr_190px] gap-3 items-center text-xs">
+        document.getElementById("conf-mount").innerHTML = rows.map(r => {
+          const avg = r.teams.reduce((s,t)=>s+mvNum(t),0)/r.teams.length;
+          const avgStr = isWab() ? (avg>0?`+${avg.toFixed(2)}`:avg.toFixed(2)) : avg.toFixed(4);
+          return `<div class="px-4 py-2.5 border-t border-[var(--card-border)] first:border-t-0 grid grid-cols-[140px_60px_1fr] md:grid-cols-[160px_64px_1fr_190px] gap-3 items-center text-xs">
             <strong class="truncate">${esc(r.conf)}</strong>
             <span class="tabular"><strong>${r.teams.length}</strong> ${r.teams.length===1?"bid":"bids"}</span>
             <div>
               <div class="h-2.5 rounded-full bg-[var(--background)] overflow-hidden"><div class="h-full rounded-full bg-[var(--primary)]" style="width:${Math.round(r.teams.length/max*100)}%"></div></div>
-              <div class="text-[var(--muted-foreground)] mt-1 truncate">${r.teams.map(t=>esc(t.team)).join(", ")}</div>
+              <div class="text-[var(--muted-foreground)] mt-1 truncate">Avg ${ml()} ${avgStr} &bull; ${r.teams.map(t=>esc(t.team)).join(", ")}</div>
             </div>
             <div class="hidden md:block text-[var(--muted-foreground)] truncate">AQ: ${r.auto ? `<strong class="text-[var(--foreground)]">${esc(r.auto.team)}</strong>` : "–"}</div>
-          </div>`).join("");
+          </div>`;
+        }).join("");
       }
 
       function renderHistoryTab() {
@@ -809,27 +844,29 @@
         document.getElementById("history-mount").innerHTML = `
           <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-[var(--card-border)]">
-              <h2 class="text-sm font-bold m-0">Daily Snapshots (9:00 AM ET Auto-Refresh)</h2>
-              <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">Scheduled via <code>America/New_York</code> cron updating WarrenNolan 2027 D1 RPI rankings and rebuilding this bracket automatically.</p>
+              <h2 class="text-sm font-bold m-0">Daily Snapshots (RPI &amp; WAB &bull; 9:00 AM ET Auto-Refresh)</h2>
+              <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">Scheduled via <code>America/New_York</code> cron updating WarrenNolan RPI and NCAA.com WAB rankings automatically.</p>
             </div>
             <div class="overflow-x-auto">
               <table>
-                <thead><tr><th>Date (ET)</th><th>Captured</th><th class="num">Teams</th><th>#1 Overall</th><th class="num">RPI</th></tr></thead>
-                <tbody>${hist.map(h => `<tr><td class="mono">${esc(h.dateET)}</td><td>${esc(h.updatedAtDisplay)}</td><td class="num tabular">${h.teamCount}</td><td><strong>${esc(h.topTeam)}</strong></td><td class="num mono">${esc(h.topRpi)}</td></tr>`).join("")}</tbody>
+                <thead><tr><th>Date (ET)</th><th>Captured</th><th>#1 RPI</th><th class="num">RPI</th><th>#1 WAB</th><th class="num">WAB</th></tr></thead>
+                <tbody>${hist.map(h => `<tr><td class="mono">${esc(h.dateET)}</td><td>${esc(h.updatedAtDisplay)}</td><td><strong>${esc(h.topTeam)}</strong></td><td class="num mono">${esc(h.topRpi)}</td><td><strong>${esc(h.wabTopTeam||"–")}</strong></td><td class="num mono">${esc(h.wabTopScore||"–")}</td></tr>`).join("")}</tbody>
               </table>
             </div>
           </section>`;
       }
 
       function openTeamDialog(nm) {
-        const t = TEAM_BY_NAME.get(nm);
+        const t = activeTeamMap().get(nm) || RPI_MAP.get(nm);
         if (!t) return;
+        const rpiT = RPI_MAP.get(nm);
+        const wabT = WAB_MAP.get(nm);
         const m = bracketModel.metaByTeam.get(nm);
-        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team}`;
+        document.getElementById("dlg-title").textContent = `#${t.rank} ${t.team} (${ml()})`;
         document.getElementById("dlg-sub").textContent = `${t.conference}${t.confRecord ? ` (${t.confRecord})` : ""} • ${t.record}${m ? ` • ${m.region} #${m.seed}${m.isPlayIn?" (PI)":""}${m.isAutoBid?" [AQ]":""}` : " • Outside Field"}`;
         const box = (k,v) => `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]"><div class="text-xs font-bold text-[var(--muted-foreground)]">${k}</div><div class="text-base font-extrabold tabular mt-0.5">${v}</div></div>`;
         document.getElementById("dlg-body").innerHTML = `
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("RPI", esc(t.rpiStr))}${box("Delta", deltaBadge(t.delta))}${box("SOS", t.sos??"–")}${box("NC Rec", esc(t.ncRecord||"–"))}</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("RPI", rpiT ? `#${rpiT.rank} ${esc(rpiT.rpiStr)}` : "–")}${box("WAB", wabT ? `#${wabT.rank} ${esc(wabT.wabStr)}` : "–")}${box("SOS", t.sos??"–")}${box("NC Rec", esc(t.ncRecord||"–"))}</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("Quad 1", esc(t.q1||"–"))}${box("Quad 2", esc(t.q2||"–"))}${box("Quad 3", esc(t.q3||"–"))}${box("Quad 4", esc(t.q4||"–"))}</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${box("Home", esc(t.home||"–"))}${box("Road", esc(t.road||"–"))}${box("Neutral", esc(t.neutral||"–"))}${box("NC SOS", t.ncSos??"–")}</div>`;
         document.getElementById("dlg-wn-link").href = t.scheduleUrl || DATA.sourceUrl;
@@ -839,11 +876,28 @@
       function renderAll() {
         bracketModel = buildBracket(state.mode);
         prunePicks();
+        document.querySelectorAll("[data-metric]").forEach(b => {
+          const active = b.getAttribute("data-metric") === state.metric;
+          b.setAttribute("aria-pressed", String(active));
+          b.style.background = active ? "var(--primary)" : "var(--background)";
+          b.style.color = active ? "var(--primary-foreground)" : "var(--muted-foreground)";
+          b.style.borderColor = active ? "var(--primary)" : "var(--card-border)";
+        });
+        document.getElementById("metric-wab").disabled = WAB_TEAMS.length === 0;
+        document.getElementById("mode-pure").textContent = `Pure Top 76 ${ml()}`;
+        document.getElementById("btn-autopick").textContent = `Auto-Pick by ${ml()}`;
+        document.getElementById("tab-rankings").textContent = `All ${ml()} (${activeTeams().length})`;
+        document.getElementById("rankings-title").textContent = `All Division I ${ml()} Rankings`;
+        document.getElementById("masthead-sub").textContent = isWab()
+          ? "NCAA.com WAB (Wins Above Bubble) rankings • Auto-refreshed daily at 9:00 AM ET"
+          : "WarrenNolan.com D1 RPI rankings • Auto-refreshed daily at 9:00 AM ET";
         document.getElementById("mode-autobids").setAttribute("aria-pressed", String(state.mode==="autobids"));
         document.getElementById("mode-pure").setAttribute("aria-pressed", String(state.mode==="pure"));
-        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked`;
+        document.getElementById("picks-meter").innerHTML = `<strong>${countPicks()}</strong> / 75 picked (${ml()})`;
         document.getElementById("updated-text").textContent = `Updated ${DATA.updatedAtDisplay || "Live"}`;
-        document.getElementById("delta-chip").textContent = DATA.deltaNote ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ") : "Live RPI";
+        document.getElementById("delta-chip").textContent = isWab()
+          ? (DATA.wabThrough || "NCAA.com Official WAB")
+          : (DATA.deltaNote ? DATA.deltaNote.replace(/^RPI Delta is the change in a team's RPI\s*/i, "Delta ") : "Live RPI");
         renderSummary(); renderRegions(); renderPlayInTab(); renderBubbleTab(); renderRankingsTab(); renderConfsTab(); renderHistoryTab();
       }
 
@@ -864,6 +918,13 @@
       });
 
       document.addEventListener("click", e => {
+        const mb = e.target.closest("[data-metric]");
+        if (mb && !mb.disabled) {
+          state.metric = mb.getAttribute("data-metric");
+          try { localStorage.setItem(STORAGE_KEY_METRIC, state.metric); } catch {}
+          state.sortKey = "rank"; state.sortDir = "asc";
+          renderAll(); return;
+        }
         const gotoBtn = e.target.closest("[data-goto-tab]");
         if (gotoBtn) {
           const t = document.getElementById(gotoBtn.getAttribute("data-goto-tab"));
@@ -896,7 +957,7 @@
       document.querySelectorAll("#rpi-table thead th[data-sort]").forEach(th => {
         th.addEventListener("click", () => {
           const k = th.getAttribute("data-sort");
-          state.sortDir = state.sortKey===k ? (state.sortDir==="asc"?"desc":"asc") : (k==="rpi"||k==="delta"?"desc":"asc");
+          state.sortDir = state.sortKey===k ? (state.sortDir==="asc"?"desc":"asc") : (k==="rpi"||k==="wab"||k==="delta"?"desc":"asc");
           state.sortKey = k;
           renderRankingsTab();
         });
